@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { gsap, MQ } from "@/lib/motion";
 
 /** Những bề mặt có "đèn soi" đi theo con trỏ (vệt Aqua mờ, kiểu dáng ở shell.css) */
-const GLOW = ".d2-darkslab, .d2-teaser, .d2-footer-slab, .d2-final > a, .d2-plan-card";
+const GLOW = ".d2-darkslab, .d2-teaser, .d2-footer-slab, .d2-final > a, .d2-plan-card, .d3-partners";
 
 /**
  * Con trỏ có nhãn + đèn soi, chỉ cho máy có chuột và không giảm chuyển động. Một vòng lặp duy nhất (gsap.quickTo trên gsap.ticker).

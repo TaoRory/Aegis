@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { AegisMark } from "@/components/brand/AegisLogo";
 import { D1Wordmark } from "@/components/demo1/D1Wordmark";
 import { ArrowRight } from "@/components/demo1/icons";
-import { D3_BASE, d3Contact, d3Href, type D3Dict } from "@/content/demo3";
+import type { Chrome } from "@/content/main/chrome";
 import { getLenis } from "@/lib/motion";
 
 import { D3Btn } from "./D3Btn";
@@ -24,6 +24,14 @@ type MenuState = "closed" | "open" | "closing";
  */
 let lastPill: Pill | null = null;
 
+/** Cặp địa chỉ đổi ngôn ngữ của các trang cũ: tiếng Anh ở /x, tiếng Việt ở /vi/x (bỏ cùng các trang cũ khi bản 2.0 lên gốc) */
+function legacyAlt(pathname: string): { en: string; vi: string } {
+  let rest = pathname.replace(/^\/vi(?=\/|$)/, "");
+  if (rest.startsWith("/blog/")) rest = "/blog";
+  if (rest === "/") rest = "";
+  return { en: rest || "/", vi: `/vi${rest}` };
+}
+
 /** Thời gian đóng menu điện thoại (khớp với animation d3-menu-out trong shell.css) */
 const MENU_OUT_MS = 320;
 
@@ -31,7 +39,8 @@ const MENU_OUT_MS = 320;
 const shutMenu = (state: MenuState): MenuState => (state === "open" && document.documentElement.dataset.motion === "on" ? "closing" : "closed");
 
 /**
- * Header /demo3: logo · 6 trang (Dịch vụ có danh sách thả xuống, mở bằng rê chuột hoặc Tab) · công tắc EN/VI · một nút lời mời.
+ * Header website chính: logo · các trang (mục có `sub` thì có danh sách thả xuống, mở bằng rê chuột hoặc Tab) · công tắc EN/VI · một nút lời mời.
+ * Mọi chữ và địa chỉ lấy từ `chrome` (xem content/main/chrome.ts); header không tự ghép địa chỉ theo ngôn ngữ.
  *
  * Chuyển động (mọi thứ dưới đây chỉ là lớp thêm; không JS thì header vẫn đủ: trang đang xem tô nền tối bằng CSS của /demo2):
  * - Viên chỉ mục: một viên tối nằm dưới mục đang xem; rê chuột sang mục khác thì viên trượt theo, rời ra thì trượt về.
@@ -41,7 +50,7 @@ const shutMenu = (state: MenuState): MenuState => (state === "open" && document.
  * - Điện thoại: menu là một tấm phủ kín màn hình dưới header, mở từ trên xuống, các dòng trồi lên so le; trang phía sau không cuộn;
  *   Esc đóng và trả focus về nút Menu; Tab xoay vòng trong header.
  */
-export function D3Header({ t }: { t: D3Dict }) {
+export function D3Header({ chrome }: { chrome: Chrome }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState<MenuState>("closed");
@@ -52,12 +61,11 @@ export function D3Header({ t }: { t: D3Dict }) {
   const toggleRef = useRef<HTMLButtonElement>(null);
   const open = menu === "open";
 
-  // Phần đường dẫn sau tiền tố ngôn ngữ (/vi) → dùng cho công tắc ngôn ngữ và mục đang xem
-  let rest = pathname.slice(D3_BASE.length).replace(/^\/vi(?=\/|$)/, "");
-  // Bài blog có slug riêng theo ngôn ngữ: đổi ngôn ngữ thì về danh sách bài
-  const switchRest = rest.startsWith("/blog/") ? "/blog" : rest;
-  if (rest === "/") rest = "";
-  const current = t.nav.find((item) => rest === item.path || rest.startsWith(`${item.path}/`))?.path ?? null;
+  // Mục đang xem: mục có địa chỉ trùng hoặc là cha của đường dẫn hiện tại
+  const current = chrome.nav.find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))?.key ?? null;
+  // Cặp địa chỉ để đổi ngôn ngữ. Trang bản 2.0 khai báo sẵn; trang cũ suy từ đường dẫn (/x ↔ /vi/x),
+  // riêng bài blog có slug theo ngôn ngữ nên đổi ngôn ngữ thì về danh sách bài.
+  const alt = chrome.alt ?? legacyAlt(pathname);
   const target = hot ?? current;
 
   useEffect(() => {
@@ -167,11 +175,11 @@ export function D3Header({ t }: { t: D3Dict }) {
   };
 
   const lang = (
-    <div className="d2-lang" role="group" aria-label={t.chrome.langLabel}>
-      <D3Link href={d3Href("en", switchRest)} hrefLang="en" aria-current={t.lang === "en" ? "true" : undefined} onClick={leave}>
+    <div className="d2-lang" role="group" aria-label={chrome.labels.lang}>
+      <D3Link href={alt.en} hrefLang="en" aria-current={chrome.lang === "en" ? "true" : undefined} onClick={leave}>
         EN
       </D3Link>
-      <D3Link href={d3Href("vi", switchRest)} hrefLang="vi" aria-current={t.lang === "vi" ? "true" : undefined} onClick={leave}>
+      <D3Link href={alt.vi} hrefLang="vi" aria-current={chrome.lang === "vi" ? "true" : undefined} onClick={leave}>
         VI
       </D3Link>
     </div>
@@ -180,11 +188,11 @@ export function D3Header({ t }: { t: D3Dict }) {
   return (
     <header ref={headerRef} className="d2-top" data-scrolled={scrolled} data-open={menu !== "closed"}>
       <div className="d2-wrap d2-top-row">
-        <D3Link href={d3Href(t.lang)} aria-label={t.chrome.home} className="d2-logo" onClick={leave}>
+        <D3Link href={chrome.home} aria-label={chrome.labels.home} className="d2-logo" onClick={leave}>
           <AegisMark small className="h-7 w-auto" />
           <D1Wordmark className="h-[0.8rem] w-auto" />
         </D3Link>
-        <nav ref={navRef} aria-label={t.chrome.nav} className="d2-nav" data-ind={pill ? "on" : undefined} onPointerLeave={() => setHot(null)} onBlur={onNavBlur}>
+        <nav ref={navRef} aria-label={chrome.labels.nav} className="d2-nav" data-ind={pill ? "on" : undefined} onPointerLeave={() => setHot(null)} onBlur={onNavBlur}>
           {pill && (
             <span
               aria-hidden
@@ -193,35 +201,35 @@ export function D3Header({ t }: { t: D3Dict }) {
               data-slide={pill.slide}
               style={{ "--pl": `${pill.l}px`, "--pr": `${pill.r}px` } as CSSProperties}
             >
-              {t.nav.map((item) => (
-                <span key={item.path}>{item.label}</span>
+              {chrome.nav.map((item) => (
+                <span key={item.key}>{item.label}</span>
               ))}
             </span>
           )}
           <ul>
-            {t.nav.map((item) => (
+            {chrome.nav.map((item) => (
               <li
-                key={item.path}
-                className={item.path === "/services" ? "d2-has-sub" : undefined}
-                onPointerEnter={onItemEnter(item.path)}
-                onFocus={onItemFocus(item.path)}
+                key={item.key}
+                className={item.sub ? "d2-has-sub" : undefined}
+                onPointerEnter={onItemEnter(item.key)}
+                onFocus={onItemFocus(item.key)}
               >
                 <D3Link
-                  href={d3Href(t.lang, item.path)}
-                  aria-current={current === item.path ? "page" : undefined}
-                  data-path={item.path}
-                  data-lit={pill?.on && pill.path === item.path ? "true" : undefined}
+                  href={item.href}
+                  aria-current={current === item.key ? "page" : undefined}
+                  data-path={item.key}
+                  data-lit={pill?.on && pill.path === item.key ? "true" : undefined}
                   onClick={leave}
                 >
                   {item.label}
                 </D3Link>
-                {item.path === "/services" && (
+                {item.sub && (
                   <ul className="d2-sub">
-                    {t.services.items.map((service, index) => (
-                      <li key={service.id} style={{ "--i": index } as CSSProperties}>
-                        <D3Link href={d3Href(t.lang, `/services/${service.id}`)} onClick={leave}>
-                          <span>{service.name}</span>
-                          <span>{service.line}</span>
+                    {item.sub.map((entry, index) => (
+                      <li key={entry.href} style={{ "--i": index } as CSSProperties}>
+                        <D3Link href={entry.href} onClick={leave}>
+                          <span>{entry.label}</span>
+                          {entry.line && <span>{entry.line}</span>}
                         </D3Link>
                       </li>
                     ))}
@@ -233,8 +241,8 @@ export function D3Header({ t }: { t: D3Dict }) {
         </nav>
         <div className="d2-top-actions">
           {lang}
-          <D3Btn href={d3Contact(t.lang)} arrow={false} onClick={leave}>
-            {t.cta}
+          <D3Btn href={chrome.cta.href} arrow={false} onClick={leave}>
+            {chrome.cta.label}
           </D3Btn>
           <button
             ref={toggleRef}
@@ -244,26 +252,26 @@ export function D3Header({ t }: { t: D3Dict }) {
             aria-controls="d2-menu"
             onClick={() => setMenu(open ? shutMenu : "open")}
           >
-            {open ? t.chrome.close : t.chrome.menu}
+            {open ? chrome.labels.close : chrome.labels.menu}
           </button>
         </div>
       </div>
       {menu !== "closed" && (
         <div id="d2-menu" className="d2-menu" data-state={menu} data-lenis-prevent="">
           <div className="d2-wrap">
-            <nav aria-label={t.chrome.nav}>
-              {t.nav.map((item, index) => (
-                <div key={item.path} className="d3-menu-item" style={{ "--i": index } as CSSProperties}>
-                  <D3Link href={d3Href(t.lang, item.path)} className="d2-menu-link" aria-current={current === item.path ? "page" : undefined} onClick={leave}>
+            <nav aria-label={chrome.labels.nav}>
+              {chrome.nav.map((item, index) => (
+                <div key={item.key} className="d3-menu-item" style={{ "--i": index } as CSSProperties}>
+                  <D3Link href={item.href} className="d2-menu-link" aria-current={current === item.key ? "page" : undefined} onClick={leave}>
                     {item.label}
                     <ArrowRight className="size-5" />
                   </D3Link>
-                  {item.path === "/services" && (
+                  {item.sub && (
                     <ul className="d2-menu-sub">
-                      {t.services.items.map((service) => (
-                        <li key={service.id}>
-                          <D3Link href={d3Href(t.lang, `/services/${service.id}`)} onClick={leave}>
-                            {service.name}
+                      {item.sub.map((entry) => (
+                        <li key={entry.href}>
+                          <D3Link href={entry.href} onClick={leave}>
+                            {entry.label}
                           </D3Link>
                         </li>
                       ))}
@@ -272,7 +280,7 @@ export function D3Header({ t }: { t: D3Dict }) {
                 </div>
               ))}
             </nav>
-            <div className="d3-menu-item" style={{ "--i": t.nav.length } as CSSProperties}>
+            <div className="d3-menu-item" style={{ "--i": chrome.nav.length } as CSSProperties}>
               {lang}
             </div>
           </div>

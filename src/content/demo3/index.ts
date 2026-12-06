@@ -1,4 +1,5 @@
 import { d2PlanLayers, d2Projects, d2ServiceLayer, d2Stages, getD2, type D2Dict, type D2Lang } from "@/content/demo2";
+import type { Chrome } from "@/content/main/chrome";
 
 import about from "./about";
 import hero from "./hero";
@@ -45,3 +46,32 @@ export type D3Dict = D2Dict & { x: D3Extra };
 
 const dicts: Record<D2Lang, D3Dict> = { en: { ...getD2("en"), x: extra("en") }, vi: { ...getD2("vi"), x: extra("vi") } };
 export const getD3 = (lang: D2Lang) => dicts[lang];
+
+/**
+ * Khung (header, footer, con trỏ) của các trang CŨ, dựng từ từ điển demo3. Trang bản 2.0 dùng `mainChrome` ở content/main.
+ * Không có `alt`: header tự suy cặp ngôn ngữ từ đường dẫn (/x ↔ /vi/x). Xoá cùng các trang cũ khi bản 2.0 lên gốc.
+ */
+export const legacyChrome = (t: D3Dict): Chrome => ({
+  lang: t.lang,
+  home: d3Href(t.lang),
+  nav: t.nav.map((item) => ({
+    key: item.path,
+    label: item.label,
+    href: d3Href(t.lang, item.path),
+    ...(item.path === "/services" && {
+      sub: t.services.items.map((service) => ({ label: service.name, line: service.line, href: d3Href(t.lang, `/services/${service.id}`) })),
+    }),
+  })),
+  cta: { label: t.cta, href: d3Contact(t.lang) },
+  labels: { skip: t.chrome.skip, home: t.chrome.home, nav: t.chrome.nav, lang: t.chrome.langLabel, menu: t.chrome.menu, close: t.chrome.close },
+  cursor: shell[t.lang].cursor,
+  footer: {
+    tagline: t.footer.tagline,
+    columns: [
+      { title: t.footer.services, links: t.services.items.map((service) => ({ label: service.name, href: d3Href(t.lang, `/services/${service.id}`) })) },
+      { title: t.footer.company, links: t.nav.slice(1).map((item) => ({ label: item.label, href: d3Href(t.lang, item.path) })) },
+      { title: t.footer.other, links: [{ label: t.cta, href: d3Contact(t.lang) }] },
+    ],
+    rights: t.footer.rights,
+  },
+});

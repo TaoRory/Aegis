@@ -18,6 +18,8 @@ import "@/styles/demo3/work.css";
 import "@/styles/demo3/process.css";
 import "@/styles/demo3/about.css";
 import "@/styles/demo3/contact.css";
+import "@/styles/demo3/partners.css";
+import "@/styles/demo3/products.css";
 
 /**
  * Website chính của Aegis (trước là bản /demo3): hướng "tài sản số", gói Own / Grow / Amplify, tiếng Anh ở gốc, tiếng Việt ở /vi.

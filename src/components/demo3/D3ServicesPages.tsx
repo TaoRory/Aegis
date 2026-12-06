@@ -15,7 +15,7 @@ import { ServicesStage } from "./ServicesStage";
 const SERVICE_STAGE: Record<D3ServiceId, string> = { web: "cloud", growth: "aqua", social: "ink", ai: "teal" };
 
 /** Thẻ mô hình minh hoạ của một dịch vụ, đặt trên sân khấu có chiều sâu (ServicesStage) */
-function ServiceMock({ t, id, label = false }: { t: D3Dict; id: D3ServiceId; label?: boolean }) {
+export function ServiceMock({ t, id, label = false }: { t: D3Dict; id: D3ServiceId; label?: boolean }) {
   const layer = d3ServiceLayer[id];
   return (
     <ServicesStage tone={SERVICE_STAGE[id]}>

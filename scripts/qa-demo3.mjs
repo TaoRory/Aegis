@@ -450,7 +450,7 @@ for (const [name, options] of [
         first: document.querySelector(".d3-member h3")?.textContent,
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       }));
-      check(`[ban giám đốc] ${path}: 4 thẻ, 2 ảnh tải được, 2 ô chờ ảnh, không có giới thiệu thừa, không tràn ngang`, team.cards === 4 && team.loaded === 2 && team.empty === 2 && team.bios === 0 && team.first === "Trương Ngô Gia Bảo" && team.overflow <= 0, JSON.stringify(team));
+      check(`[ban giám đốc] ${path}: 3 thẻ, 2 ảnh tải được, 1 ô chờ ảnh, không có giới thiệu thừa, không tràn ngang`, team.cards === 3 && team.loaded === 2 && team.empty === 1 && team.bios === 0 && team.first === "Trương Ngô Gia Bảo" && team.overflow <= 0, JSON.stringify(team));
     }
     await ctx.close();
   }
@@ -559,6 +559,119 @@ for (const [name, options] of [
   }
 
   check("[đợt 2] không lỗi console khi rê, bấm và đổi trang", errors.length === 0, errors.slice(0, 3).join(" | "));
+}
+
+/* Bản 2.0 đang xem trước ở /demo4 (tiếng Việt) và /demo4/en: không cho lập chỉ mục, tường logo chỉ có logo, form nằm đúng chỗ.
+   Khi bản 2.0 lên gốc: đổi PREVIEW thành "" và đảo kiểm tra noindex. */
+{
+  const PREVIEW = "/demo4";
+  for (const vp of [viewports[0], viewports[3]]) {
+    const ctx = await browser.newContext(vp.options);
+    await ctx.addInitScript(() => sessionStorage.setItem("aegis-d3-intro", "1"));
+    const p = await ctx.newPage();
+    const errors = [];
+    p.on("pageerror", (e) => errors.push(String(e)));
+    p.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    for (const [lang, home, contact] of [
+      ["vi", PREVIEW, `${PREVIEW}/lien-he`],
+      ["en", `${PREVIEW}/en`, `${PREVIEW}/en/contact`],
+    ]) {
+      const tag = `[bản 2.0 ${vp.name} ${lang}]`;
+      const response = await p.goto(baseUrl + home, { waitUntil: "networkidle" });
+      await p.waitForTimeout(600);
+      const wall = await p.evaluate(() => {
+        const shown = (sel) => [...document.querySelectorAll(sel)].filter((el) => el.getClientRects().length > 0);
+        const logos = shown(".d3-partner-logo");
+        return {
+          lang: document.documentElement.lang,
+          robots: document.querySelector('meta[name="robots"]')?.content ?? "",
+          canonical: document.querySelector('link[rel="canonical"]')?.getAttribute("href") ?? "",
+          hreflang: document.querySelectorAll('link[rel="alternate"][hreflang]').length,
+          cells: shown(".d3-partners > li").length,
+          logos: logos.length,
+          loaded: logos.filter((img) => img.naturalWidth > 0).length,
+          named: logos.every((img) => img.alt.trim().length > 0),
+          // Chỉ ô mời được có liên kết; tường logo không dẫn sang trang dự án, không có dòng mô tả
+          links: shown(".d3-partners a").length,
+          projectLinks: shown('.d3-partners a[href*="/work/"]').length,
+          words: shown(".d3-partner-word").length,
+          h1: shown("h1").length,
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          dead: shown(".d2-top a[href], .d2-footer a[href]").map((a) => a.getAttribute("href")),
+        };
+      });
+      check(`${tag} trang chủ trả 200, html[lang] đúng, một h1, không tràn ngang`, response?.status() === 200 && wall.lang === lang && wall.h1 === 1 && wall.overflow <= 0, JSON.stringify({ status: response?.status(), lang: wall.lang, h1: wall.h1, overflow: wall.overflow }));
+      check(`${tag} đang xem trước: noindex, canonical về chính nó, chưa khai báo hreflang`, /noindex/.test(wall.robots) && new URL(wall.canonical, baseUrl).pathname === home && wall.hreflang === 0, JSON.stringify({ robots: wall.robots, canonical: wall.canonical, hreflang: wall.hreflang }));
+      check(`${tag} tường logo: 7 thương hiệu + ô mời, 7 logo tải được có alt, không còn tên bằng chữ, chỉ ô mời có liên kết`, wall.cells === 8 && wall.logos === 7 && wall.loaded === 7 && wall.named && wall.words === 0 && wall.links === 1 && wall.projectLinks === 0, JSON.stringify(wall));
+      // Mọi liên kết ở header và footer của bản xem trước phải dẫn tới trang có thật
+      const statuses = [];
+      for (const href of [...new Set(wall.dead)]) statuses.push([href, (await p.request.get(baseUrl + href, { maxRedirects: 0 })).status()]);
+      check(`${tag} header và footer không có liên kết chết`, statuses.every(([, status]) => status === 200), JSON.stringify(statuses));
+      const form = await p.goto(baseUrl + contact, { waitUntil: "networkidle" });
+      const hasForm = await p.locator("form:visible").count();
+      check(`${tag} trang liên hệ trả 200 và có form`, form?.status() === 200 && hasForm >= 1, JSON.stringify({ status: form?.status(), forms: hasForm }));
+
+      // Hướng hiện tại: hai sản phẩm đưa lên trước (web app · tài sản số, marketing); Đào tạo AI tạm ẩn
+      const paths = lang === "vi" ? { webapp: "/web-app", marketing: "/marketing-thue-ngoai", about: "/ve-aegis", training: "/dao-tao-ai" } : { webapp: "/web-app", marketing: "/marketing-outsourcing", about: "/about", training: "/ai-training" };
+      await p.goto(baseUrl + home, { waitUntil: "networkidle" });
+      await p.waitForTimeout(400);
+      const front = await p.evaluate(() => {
+        const shown = (sel) => [...document.querySelectorAll(sel)].filter((el) => el.getClientRects().length > 0);
+        return {
+          hero: shown("#d2-hero-title").length,
+          tiles: shown(".d3-duo-item").map((a) => a.getAttribute("href")),
+          nav: [...document.querySelectorAll(".d2-top a[href], .d2-footer a[href]")].map((a) => a.getAttribute("href")),
+          final: shown(".d3-final a").map((a) => a.getAttribute("href")),
+          oldPlan: (shown("main")[0]?.innerText ?? "").match(new RegExp("\\b(Own|Grow|Amplify)\\b"))?.[0] ?? null,
+        };
+      });
+      check(`${tag} trang chủ không còn tên gói cũ (Own · Grow · Amplify)`, front.oldPlan === null, String(front.oldPlan));
+      check(`${tag} trang chủ: màn đầu, hai ô sản phẩm dẫn tới web app và marketing, lời mời cuối dẫn tới form`, front.hero === 1 && front.tiles.length === 2 && front.tiles[0] === home + paths.webapp && front.tiles[1] === home + paths.marketing && front.final.includes(contact), JSON.stringify(front.tiles.concat(front.final)));
+      const training = await p.request.get(baseUrl + home + paths.training, { maxRedirects: 0 });
+      check(`${tag} Đào tạo AI đang ẩn: không có trong menu, chân trang; địa chỉ trả 404`, !front.nav.some((href) => href.includes(paths.training)) && training.status() === 404, JSON.stringify({ status: training.status() }));
+      for (const [name, path, preset] of [
+        ["web app", paths.webapp, "web"],
+        ["marketing", paths.marketing, "marketing"],
+        ["về Aegis", paths.about, null],
+      ]) {
+        const url = home + path;
+        const res = await p.goto(baseUrl + url, { waitUntil: "networkidle" });
+        await p.waitForTimeout(400);
+        const page = await p.evaluate(() => {
+          const shown = (sel) => [...document.querySelectorAll(sel)].filter((el) => el.getClientRects().length > 0);
+          const main = shown("main")[0];
+          return {
+            lang: document.documentElement.lang,
+            h1: shown("h1").length,
+            overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            robots: document.querySelector('meta[name="robots"]')?.content ?? "",
+            canonical: document.querySelector('link[rel="canonical"]')?.getAttribute("href") ?? "",
+            links: shown("main a[href]").map((a) => a.getAttribute("href")),
+            scope: shown(".d3-scope > div").length,
+            touch: shown(".d3-touch-group li").length,
+            familiar: shown(".d3-familiar > li").length,
+            steps: shown(".d3-timeline > li").length,
+            marks: shown(".d2-mark, .d3-fill-w").length,
+            logos: shown(".d3-partner-row > li").length,
+            text: main?.innerText ?? "",
+          };
+        });
+        check(`${tag} trang ${name} trả 200, html[lang] đúng, một h1, không tràn ngang, noindex, canonical về chính nó`, res?.status() === 200 && page.lang === lang && page.h1 === 1 && page.overflow <= 0 && /noindex/.test(page.robots) && new URL(page.canonical, baseUrl).pathname === url, JSON.stringify({ status: res?.status(), h1: page.h1, overflow: page.overflow, canonical: page.canonical }));
+        // Không hiện giá trên bản 2.0 (số tiền kèm đơn vị)
+        const price = page.text.match(new RegExp("[0-9][0-9.,]*\\s*(triệu|tr/|VND|VNĐ|₫|đ/|đồng|USD|\\$)", "i"));
+        // Tên gói cũ đã rút khỏi bản 2.0 ("Growth by Aegis" không tính: so khớp nguyên từ)
+        const oldPlan = page.text.match(new RegExp("\\b(Own|Grow|Amplify)\\b"));
+        check(`${tag} trang ${name}: có hàng logo đối tác, không hiện giá, không còn tên gói cũ, không còn chữ tô khối màu`, page.logos === 7 && !price && !oldPlan && page.marks === 0, JSON.stringify({ logos: page.logos, price: price?.[0], oldPlan: oldPlan?.[0] }));
+        if (preset) {
+          // Web app: các điểm chạm thay cho "bạn có thấy quen không"; marketing: ngược lại
+          const story = preset === "web" ? page.touch >= 6 && page.familiar === 0 : page.familiar >= 3 && page.touch === 0;
+          check(`${tag} trang ${name}: đầu việc, ${preset === "web" ? "điểm chạm" : "bạn có thấy quen không"}, các bước; nút tư vấn mang ?dv=${preset}; có lối sang sản phẩm còn lại`, page.scope >= 3 && story && page.steps >= 3 && page.links.includes(`${contact}?dv=${preset}`) && page.links.includes(home + (preset === "web" ? paths.marketing : paths.webapp)), JSON.stringify({ scope: page.scope, touch: page.touch, familiar: page.familiar, steps: page.steps }));
+        }
+      }
+    }
+    check(`[bản 2.0 ${vp.name}] không lỗi console`, errors.length === 0, errors.slice(0, 3).join(" | "));
+    await ctx.close();
+  }
 }
 
 await browser.close();

@@ -1,0 +1,11 @@
+import { mainMeta } from "@/components/demo3/MainMeta";
+import { HomePage } from "@/components/demo3/pages/HomePage";
+import { homeCopy } from "@/content/main/home";
+
+const { hero } = homeCopy.vi;
+
+export const metadata = mainMeta(`Aegis — ${hero.h1.join(" ")}`, hero.lead, "vi", "home");
+
+export default function Page() {
+  return <HomePage lang="vi" />;
+}

@@ -24,7 +24,7 @@ export function AboutTeam({ t }: { t: D3Dict }) {
           <Rise as="li" key={member.id} kind="pop" index={index} className="d3-member">
             <div className="d3-member-photo" data-empty={member.photo ? undefined : "true"}>
               {member.photo ? (
-                <Image src={member.photo.src} alt={member.name} width={member.photo.width} height={member.photo.height} sizes="(min-width: 64rem) 20vw, (min-width: 40rem) 40vw, 90vw" />
+                <Image src={member.photo.src} alt={member.name} width={member.photo.width} height={member.photo.height} sizes="(min-width: 64rem) 30vw, 45vw" />
               ) : (
                 <span aria-hidden>{member.initials}</span>
               )}

@@ -31,11 +31,11 @@ const people: Person[] = [
   { id: "bao", name: "Trương Ngô Gia Bảo", initials: "TB", photo: { src: "/team/gia-bao.jpg", width: 1100, height: 1652 } },
   { id: "chi", name: "Nguyễn Thị Diệu Chi", initials: "NC", photo: { src: "/team/dieu-chi.jpg", width: 1100, height: 1650 } },
   { id: "nhi", name: "Nguyễn Tuệ Nhi", initials: "NN", photo: null },
-  { id: "cuong", name: "Trần Bá Cường", initials: "TC", photo: null },
 ];
 
-const members = (roles: Record<string, { short: string; role: string }>): D3Member[] =>
-  people.map((person) => ({ ...person, ...roles[person.id], bio: null }));
+/** `name` trong bảng chức danh: tên kèm học vị theo ngôn ngữ (ví dụ "ThS."); thiếu thì dùng tên gốc */
+const members = (roles: Record<string, { short: string; role: string; name?: string }>): D3Member[] =>
+  people.map((person) => ({ ...person, ...roles[person.id], name: roles[person.id].name ?? person.name, bio: null }));
 
 const copy = {
   en: {
@@ -44,9 +44,8 @@ const copy = {
       title: "The people behind Aegis",
       members: members({
         bao: { short: "CEO", role: "Founder / Chief Executive Officer" },
-        chi: { short: "CTO", role: "Chief Technology Officer" },
+        chi: { short: "CTO", role: "Chief Technology Officer · Master's in AI", name: "Nguyễn Thị Diệu Chi, MSc" },
         nhi: { short: "CMO", role: "Chief Marketing Officer" },
-        cuong: { short: "CAO", role: "Chief Automation Officer" },
       }),
     },
   },
@@ -56,9 +55,8 @@ const copy = {
       title: "Những người đứng sau Aegis",
       members: members({
         bao: { short: "CEO", role: "Nhà sáng lập / Giám đốc điều hành" },
-        chi: { short: "CTO", role: "Giám đốc công nghệ" },
+        chi: { short: "CTO", role: "Giám đốc công nghệ · Thạc sĩ Trí tuệ nhân tạo", name: "ThS. Nguyễn Thị Diệu Chi" },
         nhi: { short: "CMO", role: "Giám đốc marketing" },
-        cuong: { short: "CAO", role: "Giám đốc tự động hóa" },
       }),
     },
   },

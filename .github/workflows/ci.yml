@@ -1,0 +1,50 @@
+# Kiểm tra tự động cho mỗi lần đẩy mã và mỗi pull request.
+# - check: lint, typecheck, kiểm thử đơn vị (Vitest), build. Bắt buộc xanh.
+# - qa: chạy bản production rồi cho Playwright đi hết bài QA của website chính (scripts/qa-demo3.mjs).
+#   Bài QA có vài kiểm tra phụ thuộc mạng ngoài, nên đợt đầu để continue-on-error; khi đã ổn định trên máy CI thì bỏ dòng đó.
+name: CI
+
+on:
+  push:
+    branches: [main, demo3, v2]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  qa:
+    runs-on: ubuntu-latest
+    needs: check
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+      - name: Chạy bản production và bài QA
+        run: |
+          pnpm start --port 3000 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3000 > /dev/null && break; sleep 1; done
+          pnpm qa http://localhost:3000

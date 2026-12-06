@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "check": "pnpm lint && pnpm typecheck && pnpm build",
+    "test": "vitest run",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "capture:previews": "node --experimental-strip-types --no-warnings scripts/capture-previews.mjs",
     "capture:gallery": "node --experimental-strip-types --no-warnings scripts/capture-gallery.mjs",
     "og:generate": "node --experimental-strip-types --no-warnings scripts/generate-og.mjs",
@@ -38,7 +39,8 @@
     "playwright": "^1.64.1",
     "sharp": "^0.35.5",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@11.5.2",
   "engines": {

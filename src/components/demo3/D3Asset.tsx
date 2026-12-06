@@ -25,8 +25,9 @@ const LAYERS: D3LayerId[] = ["site", "search", "social", "ai"];
  *
  * Nút Tạm dừng / Chạy tiếp dừng mọi thứ tự chạy trong khối này: vòng đổi gói, lớp trôi và các mô hình minh hoạ lặp vô hạn.
  * Chọn một gói thì vòng đổi gói dừng (để người xem đọc), các mô hình vẫn chạy cho tới khi bấm Tạm dừng.
+ * `planLinks`: địa chỉ của liên kết "xem chi tiết" theo từng nút (bản 2.0 dẫn sang trang sản phẩm); bỏ trống thì dẫn tới trang Plans cũ.
  */
-export function D3Asset({ t }: { t: D3Dict }) {
+export function D3Asset({ t, planLinks }: { t: D3Dict; planLinks?: Record<D3PlanId, string> }) {
   const { home, plans, chrome } = t;
   const [plan, setPlan] = useState<D3PlanId>("grow");
   const [auto, setAuto] = useState(false);
@@ -99,7 +100,7 @@ export function D3Asset({ t }: { t: D3Dict }) {
         <p className="d2-asset-note" aria-live="polite">
           {home.planNotes[plan]}
         </p>
-        <D3Link href={d3Href(t.lang, `/plans#plan-${plan}`)} className="d2-link d2-small inline-flex items-center gap-2 font-semibold">
+        <D3Link href={planLinks?.[plan] ?? d3Href(t.lang, `/plans#plan-${plan}`)} className="d2-link d2-small inline-flex items-center gap-2 font-semibold">
           {home.seePlan}
           <ArrowRight className="size-3.5" />
         </D3Link>

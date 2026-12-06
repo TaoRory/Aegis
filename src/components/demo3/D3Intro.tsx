@@ -4,21 +4,24 @@ import { useRef, useState, useSyncExternalStore } from "react";
 
 import { AegisMark } from "@/components/brand/AegisLogo";
 import { assembleMark } from "@/components/brand/mark-motion";
+import { SITE_BASE } from "@/content/main/routes";
 import { gsap, useGSAP } from "@/lib/motion";
 
 /** Phát trên window khi intro bắt đầu mở trang (hoặc khi nó bị bỏ qua / lỗi): màn đầu nghe sự kiện này để bắt đầu dàn cảnh */
 export const D3_INTRO_DONE = "d3:intro-done";
 
 const SESSION_KEY = "aegis-d3-intro";
+/** Đoạn đầu đường dẫn của bản xem trước (SITE_BASE bỏ dấu "/"); rỗng khi bản 2.0 đã ở gốc */
+const PREVIEW_SEGMENT = SITE_BASE.slice(1);
 
 /**
  * Chạy lúc trình duyệt đọc HTML (trước khung hình đầu tiên), chỉ ở lần tải trang thật (điều hướng phía client không chạy script):
- * lần đầu của phiên + không giảm chuyển động (cờ data-motion do script đầu trang đặt) + đang ở trang chủ (/ hoặc /vi)
+ * lần đầu của phiên + không giảm chuyển động (cờ data-motion do script đầu trang đặt) + đang ở trang chủ (/, /vi, /en, kể cả dưới tiền tố xem trước)
  * thì đặt html[data-d3-intro="playing"]. Cờ phiên ghi ngay tại đây chứ không chờ intro chạy xong, để dù có lỗi gì thì lần tải sau
  * cũng không lặp lại. Vào thẳng một trang con trước thì coi như đã qua lần đầu (intro chỉ đi cùng cảnh mở của trang chủ).
  * Không dùng dấu gạch chéo ngược trong chuỗi này (template literal làm mất).
  */
-const BOOT = `(function(){try{var d=document.documentElement,s=sessionStorage;if(s.getItem('${SESSION_KEY}'))return;s.setItem('${SESSION_KEY}','1');if(d.dataset.motion!=='on')return;var p=location.pathname.split('/').filter(Boolean);if(p.length===0||(p.length===1&&p[0]==='vi'))d.dataset.d3Intro='playing';}catch(e){}})();`;
+const BOOT = `(function(){try{var d=document.documentElement,s=sessionStorage;if(s.getItem('${SESSION_KEY}'))return;s.setItem('${SESSION_KEY}','1');if(d.dataset.motion!=='on')return;var p=location.pathname.split('/').filter(Boolean);if(p[0]==='${PREVIEW_SEGMENT}')p.shift();if(p.length===0||(p.length===1&&(p[0]==='vi'||p[0]==='en')))d.dataset.d3Intro='playing';}catch(e){}})();`;
 
 /** Intro có đang che trang không (chỉ đúng trước khi nó bắt đầu mở) */
 const introPlaying = () => document.documentElement.dataset.d3Intro === "playing";

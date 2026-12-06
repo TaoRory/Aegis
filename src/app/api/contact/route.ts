@@ -1,5 +1,10 @@
-import { deliverContact, isContactDeliveryConfigured } from "@/lib/contact/delivery";
+import { createHash } from "node:crypto";
+
+import { after } from "next/server";
+
 import { normalizeContact, validateContact, type ContactResponse } from "@/lib/contact/schema";
+import { deliverLead, isLeadDeliveryConfigured } from "@/lib/leads/deliver";
+import { leadId, leadSource, legacyTimeline, legacyToLead } from "@/lib/leads/schema";
 import { rateLimit } from "@/lib/rate-limit";
 
 const MAX_BODY_BYTES = 16_000;
@@ -67,7 +72,7 @@ export async function POST(request: Request) {
     return reply({ ok: false, code: "SPAM" }, 400);
   }
 
-  if (!rateLimit(`contact:${clientIp(request)}`, 5, 10 * 60 * 1000)) {
+  if (!(await rateLimit(`contact:${clientIp(request)}`, 5, 10 * 60 * 1000))) {
     return reply({ ok: false, code: "RATE_LIMITED" }, 429);
   }
 
@@ -79,13 +84,22 @@ export async function POST(request: Request) {
     return reply({ ok: false, code: "VALIDATION", errors }, 422);
   }
 
-  if (!isContactDeliveryConfigured()) {
+  if (!isLeadDeliveryConfigured()) {
     return reply({ ok: false, code: "NOT_CONFIGURED" }, 503);
   }
 
-  const delivered = await deliverContact(input);
-  if (!delivered) {
-    return reply({ ok: false, code: "DELIVERY_FAILED" }, 502);
+  // Cùng một liên hệ gửi dồn dập từ nhiều địa chỉ IP: giới hạn theo dấu băm của liên hệ (không lưu nội dung liên hệ)
+  const contactKey = createHash("sha256").update(input.contact.toLowerCase()).digest("hex").slice(0, 32);
+  if (!(await rateLimit(`contact-to:${contactKey}`, 5, 60 * 60 * 1000))) {
+    return reply({ ok: false, code: "RATE_LIMITED" }, 429);
+  }
+
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  const lead = legacyToLead(input, { id: leadId(body.id), lang, source: leadSource(request.headers.get("referer"), host) });
+  // Nơi nhận phụ được gửi sau khi đã trả lời khách (after), khách không phải chờ
+  const result = await deliverLead(lead, after, { subjectTail: legacyTimeline(input) });
+  if (!result.ok) {
+    return reply({ ok: false, code: result.code }, result.code === "NOT_CONFIGURED" ? 503 : 502);
   }
 
   return reply({ ok: true }, 200);

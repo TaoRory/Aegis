@@ -129,8 +129,9 @@
   }
 
   @media (min-width: 64rem) {
+    /* Ba thành viên: ba cột, không để trống một cột */
     .d3 .d3-team {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 

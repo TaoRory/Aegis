@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 
 import { AegisMark } from "@/components/brand/AegisLogo";
-import { d3Contact, d3Href, type D3Dict } from "@/content/demo3";
+import { legacyChrome, type D3Dict } from "@/content/demo3";
+import type { Chrome } from "@/content/main/chrome";
 
 import { D3Cursor } from "./fx/Cursor";
 import { D3Header } from "./D3Header";
@@ -9,25 +10,33 @@ import { D3Link } from "./D3Link";
 import { FooterStage } from "./FooterStage";
 import { FooterWordmark } from "./FooterWordmark";
 
-/** Vỏ chung của mọi trang /demo3: liên kết bỏ qua, header, nội dung, footer; `lang` đặt trên vỏ để chữ theo đúng ngôn ngữ */
-export function D3Shell({ t, children }: { t: D3Dict; children: ReactNode }) {
+/**
+ * Vỏ chung của mọi trang website chính: liên kết bỏ qua, header, nội dung, footer; `lang` đặt trên vỏ để chữ theo đúng ngôn ngữ.
+ * Vỏ chỉ đọc một "khung" (Chrome) đã có sẵn địa chỉ:
+ * - trang bản 2.0 truyền `chrome` (mainChrome ở content/main);
+ * - trang cũ truyền `t`, vỏ tự dựng khung bằng legacyChrome (bỏ cùng các trang cũ khi bản 2.0 lên gốc).
+ */
+type ShellProps = { children: ReactNode } & ({ chrome: Chrome; t?: undefined } | { t: D3Dict; chrome?: undefined });
+
+export function D3Shell({ t, chrome, children }: ShellProps) {
+  const c = chrome ?? legacyChrome(t);
   return (
-    <div lang={t.lang} className="contents">
+    <div lang={c.lang} className="contents" data-site={chrome ? "main" : undefined}>
       <a href="#d2-main" className="d2-skip">
-        {t.chrome.skip}
+        {c.labels.skip}
       </a>
-      <D3Header t={t} />
-      <D3Cursor labels={t.x.shell.cursor} />
+      <D3Header chrome={c} />
+      <D3Cursor labels={c.cursor} />
       <main id="d2-main" tabIndex={-1} className="outline-none">
         {children}
       </main>
-      <D3Footer t={t} />
+      <D3Footer chrome={c} />
     </div>
   );
 }
 
 /** Chân trang: tấm tối; chữ ký chuyển động (logo Möbius tự lắp ráp cạnh tagline, chữ AEGIS trồi lên) do FooterStage điều khiển */
-function D3Footer({ t }: { t: D3Dict }) {
+function D3Footer({ chrome }: { chrome: Chrome }) {
   return (
     <footer className="d2-footer">
       <FooterStage className="d2-footer-slab">
@@ -36,40 +45,24 @@ function D3Footer({ t }: { t: D3Dict }) {
             <div className="d3-foot-brand">
               {/* `pieces`: bảy mảnh rời để lắp ráp; không JS thì các mảnh đứng sẵn đúng chỗ, trông như logo tĩnh */}
               <AegisMark pieces small className="d3-foot-mark" />
-              <p className="d2-h3 max-w-[18rem]">{t.footer.tagline}</p>
+              <p className="d2-h3 max-w-[18rem]">{chrome.footer.tagline}</p>
             </div>
-            <div>
-              <h3>{t.footer.services}</h3>
-              <ul>
-                {t.services.items.map((service) => (
-                  <li key={service.id}>
-                    <D3Link href={d3Href(t.lang, `/services/${service.id}`)}>{service.name}</D3Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h3>{t.footer.company}</h3>
-              <ul>
-                {t.nav.slice(1).map((item) => (
-                  <li key={item.path}>
-                    <D3Link href={d3Href(t.lang, item.path)}>{item.label}</D3Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h3>{t.footer.other}</h3>
-              <ul>
-                <li>
-                  <D3Link href={d3Contact(t.lang)}>{t.cta}</D3Link>
-                </li>
-              </ul>
-            </div>
+            {chrome.footer.columns.map((column) => (
+              <div key={column.title}>
+                <h3>{column.title}</h3>
+                <ul>
+                  {column.links.map((link) => (
+                    <li key={link.href}>
+                      <D3Link href={link.href}>{link.label}</D3Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
           <FooterWordmark className="d2-wordmark" title="Aegis" />
           <div className="d2-footer-base">
-            <span>{t.footer.rights}</span>
+            <span>{chrome.footer.rights}</span>
             <span>BUILD / DEPLOY / SCALE</span>
           </div>
         </div>

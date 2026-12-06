@@ -1,0 +1,164 @@
+/* ============================================================================================================
+   Tường logo đối tác của bản 2.0 (PartnerWall): chỉ logo, màu gốc, nằm giữa ô.
+   Kích thước từng logo đến từ nội dung qua --h (rem, cỡ máy tính); --logo-k thu nhỏ theo màn hình và theo biến thể.
+   ============================================================================================================ */
+@layer components {
+  .d3 .d3-partners {
+    --logo-k: 0.74;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: clamp(1.75rem, 1.2rem + 2vw, 3rem);
+    border-top: 1px solid var(--border-strong);
+    border-left: 1px solid var(--border-strong);
+  }
+
+  @media (min-width: 60rem) {
+    .d3 .d3-partners {
+      --logo-k: 1;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  /* Ô logo: flex cao cố định (không dùng hàng tự co của grid: chiều cao % của ảnh sẽ bị bỏ qua) */
+  .d3 .d3-partner {
+    display: flex;
+    min-height: clamp(8.5rem, 6rem + 7vw, 13rem);
+    align-items: center;
+    justify-content: center;
+    padding: clamp(1rem, 0.6rem + 1.4vw, 2rem);
+    border-right: 1px solid var(--border-strong);
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  .d3 .d3-partner-logo {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: calc(var(--h) * var(--logo-k) * 1rem);
+    object-fit: contain;
+  }
+
+  /* Thương hiệu chưa có file logo: tên bằng chữ, cỡ ngang với logo chữ */
+  .d3 .d3-partner-word {
+    color: var(--d2-ink);
+    font-family: var(--d2-font-display);
+    font-size: calc(clamp(1.1rem, 0.8rem + 1.1vw, 1.6rem) * (0.6 + 0.4 * var(--logo-k)));
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    text-align: center;
+  }
+
+  /* Ô "Thương hiệu của bạn": nền mực, dấu cộng Aqua, chữ căn trái như một lời mời */
+  .d3 .d3-partner[data-next] {
+    padding: 0;
+  }
+
+  .d3 .d3-partner[data-next] a {
+    position: relative;
+    display: grid;
+    width: 100%;
+    height: 100%;
+    align-content: space-between;
+    gap: 1rem;
+    padding: clamp(1rem, 0.7rem + 1vw, 1.5rem);
+    background: var(--d2-ink);
+    color: var(--d2-cloud);
+  }
+
+  .d3 .d3-partner[data-next] a:hover,
+  .d3 .d3-partner[data-next] a:focus-visible {
+    background: var(--d2-ink-2);
+  }
+
+  .d3 .d3-partner-plus {
+    display: grid;
+    width: 3rem;
+    height: 3rem;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--d2-aqua);
+    color: var(--d2-ink);
+  }
+
+  .d3 .d3-partner-plus svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .d3 .d3-partner-next {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .d3 .d3-partner-next-name {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .d3 .d3-partner-next-line {
+    color: color-mix(in oklab, var(--d2-cloud) 78%, transparent);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  .d3 .d3-partner[data-next] .d3-arrow-swap {
+    position: absolute;
+    top: clamp(1rem, 0.7rem + 1vw, 1.5rem);
+    right: clamp(1rem, 0.7rem + 1vw, 1.5rem);
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  /* ---------- Bản một hàng (trang sản phẩm, Về Aegis): nhỏ hơn, không ô kẻ ---------- */
+  .d3 .d3-partner-strip {
+    padding-block: clamp(1.5rem, 1rem + 2vw, 3rem);
+  }
+
+  .d3 .d3-partner-row {
+    --logo-k: 0.56;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: clamp(1.25rem, 0.8rem + 2vw, 2.75rem) clamp(1.5rem, 1rem + 3vw, 4rem);
+    margin-top: 1.25rem;
+  }
+
+  .d3 .d3-partner-row > li {
+    display: flex;
+    align-items: center;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .d3 .d3-partner-logo,
+    .d3 .d3-partner-word {
+      transition: transform 0.5s var(--kit-ease-out);
+    }
+
+    .d3 .d3-partners .d3-partner:hover :is(.d3-partner-logo, .d3-partner-word) {
+      transform: translateY(-4px) scale(1.03);
+    }
+
+    .d3 .d3-partner[data-next] a {
+      transition: background-color 0.3s var(--d2-ease);
+    }
+
+    .d3 .d3-partner-plus {
+      transition: transform 0.5s var(--kit-ease-out);
+    }
+
+    .d3 .d3-partner[data-next] a:hover .d3-partner-plus {
+      transform: rotate(90deg);
+    }
+  }
+
+  /* Vệt sáng đi theo con trỏ qua cả lưới (D3Cursor ghi --gx, --gy và data-glow lên .d3-partners). Chỉ máy có chuột. */
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .d3 .d3-partners {
+      background-image: radial-gradient(circle 22rem at var(--gx, 50%) var(--gy, 50%), color-mix(in oklab, var(--d2-aqua) calc(var(--ga) * 34%), transparent), transparent 72%);
+      transition: --ga 0.6s ease-out;
+    }
+  }
+}
