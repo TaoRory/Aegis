@@ -95,7 +95,7 @@ export const productCopy: Record<SiteLang, Record<ProductId, ProductCopy>> = {
       ],
       block: {
         label: "“Của riêng bạn” nghĩa là gì",
-        title: "Làm xong là của bạn. Không thuê theo tháng, không bị giữ chân ở Aegis.",
+        title: "Bàn giao toàn bộ quyền sở hữu cho Quý Doanh Nghiệp.",
         listLabel: "Bạn nhận được",
       },
       stepsTitle: "Từ tin nhắn đầu tiên tới lúc bàn giao",
@@ -173,7 +173,7 @@ export const productCopy: Record<SiteLang, Record<ProductId, ProductCopy>> = {
       ],
       block: {
         label: "What “yours” means",
-        title: "Once it's built, it's yours. No monthly rent, nothing tying you to Aegis.",
+        title: "Full ownership, handed over to your business.",
         listLabel: "What you receive",
       },
       stepsTitle: "From the first message to handover",
