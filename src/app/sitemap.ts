@@ -1,28 +1,28 @@
 import type { MetadataRoute } from "next";
 
 import { siteConfig } from "@/config/site";
-import { d3Href, d3Projects, getD3 } from "@/content/demo3";
-import { d3Posts } from "@/lib/demo3-blog";
+import { SITE_PREVIEW, siteLanguages, siteStaticPaths } from "@/content/main/routes";
+import { SITE_LIVE } from "@/content/main/shell";
 
 /**
- * Sitemap của website chính (bản demo3: tiếng Anh ở gốc, tiếng Việt ở /vi). Chỉ có nội dung khi biết tên miền (siteConfig.url).
- * Trang có bản song song cùng địa chỉ: một mục cho mỗi ngôn ngữ, kèm hreflang en / vi / x-default (→ en).
- * Bài blog mỗi ngôn ngữ một slug riêng nên chỉ có mục của chính nó. Các bản demo cũ, thư viện mẫu và Factory không đưa vào.
+ * Sitemap của website chính (bản 2.0: tiếng Việt ở gốc, tiếng Anh ở /en). Lấy từ bảng địa chỉ src/content/main/routes.ts,
+ * chỉ gồm trang đang sống (SITE_LIVE); mỗi ngôn ngữ một mục, kèm hreflang vi / en / x-default (→ tiếng Việt) khi trang có cả hai.
+ * Chỉ có nội dung khi biết tên miền (siteConfig.url) và website không ở chế độ xem trước.
+ * Các bản demo cũ, thư viện mẫu và Factory không đưa vào.
  */
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteConfig.url;
-  if (!base) return [];
+  if (!base || SITE_PREVIEW) return [];
   const abs = (path: string) => `${base}${path === "/" ? "" : path}`;
-  const pair = (path: string, changeFrequency: "weekly" | "monthly" | "yearly", priority: number): MetadataRoute.Sitemap => {
-    const languages = { en: abs(d3Href("en", path)), vi: abs(d3Href("vi", path)), "x-default": abs(d3Href("en", path)) };
-    return (["en", "vi"] as const).map((lang) => ({ url: abs(d3Href(lang, path)), changeFrequency, priority, alternates: { languages } }));
-  };
-  const t = getD3("en");
-  return [
-    ...pair("", "monthly", 1),
-    ...["/services", "/plans", "/work", "/process", "/about", "/blog", "/contact"].flatMap((path) => pair(path, "monthly", 0.8)),
-    ...t.services.items.flatMap((service) => pair(`/services/${service.id}`, "monthly", 0.7)),
-    ...d3Projects("en").flatMap((project) => pair(`/work/${project.slug}`, "yearly", 0.6)),
-    ...(["en", "vi"] as const).flatMap((lang) => d3Posts(lang).map((post) => ({ url: abs(d3Href(lang, `/blog/${post.slug}`)), changeFrequency: "yearly" as const, priority: 0.5 }))),
-  ];
+  return siteStaticPaths()
+    .filter(({ key }) => SITE_LIVE.includes(key))
+    .map(({ key, href }) => {
+      const languages = siteLanguages(key);
+      return {
+        url: abs(href),
+        changeFrequency: "monthly" as const,
+        priority: key === "home" ? 1 : 0.8,
+        ...(languages && { alternates: { languages: Object.fromEntries(Object.entries(languages).map(([lang, path]) => [lang, abs(path)])) } }),
+      };
+    });
 }

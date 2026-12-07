@@ -1,15 +1,15 @@
 /**
- * Bảng địa chỉ của website chính bản 2.0 (ba sản phẩm; tiếng Việt ở gốc, tiếng Anh ở /en).
+ * Bảng địa chỉ của website chính bản 2.0 (tiếng Việt ở gốc, tiếng Anh ở /en; lên gốc ngày 2026-12-08).
  * MỘT nguồn duy nhất cho: liên kết, canonical, hreflang, sitemap, nút đổi ngôn ngữ.
  *
- * - `SITE_BASE`: tiền tố lúc xem trước. Đang là "/demo4" (không cho lập chỉ mục). Khi đưa lên gốc: đổi thành ""
- *   và dời thư mục src/app/(demo3)/demo4/* lên một cấp.
+ * - `SITE_BASE`: tiền tố khi cần dựng một bản xem trước (ví dụ "/demo4": trang mang noindex, không vào sitemap).
+ *   Website đang chạy ở gốc nên để "". Muốn xem trước lại thì đặt tiền tố và dời các trang vào thư mục cùng tên.
  * - Trang chỉ có tiếng Việt thì `en: null` (seminar, công cụ): không khai báo hreflang, nút EN dẫn về trang chủ tiếng Anh.
  * - Không đặt file này phụ thuộc vào thứ gì khác: script QA và kiểm thử đọc thẳng nó.
  */
 export type SiteLang = "vi" | "en";
 
-export const SITE_BASE: string = "/demo4";
+export const SITE_BASE: string = "";
 
 /** Đang xem trước (chưa lên gốc): trang mang noindex, không vào sitemap, không nạp mã đo lường */
 export const SITE_PREVIEW = SITE_BASE !== "";

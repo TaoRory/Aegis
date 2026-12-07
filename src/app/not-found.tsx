@@ -16,6 +16,9 @@ import "@/styles/demo3/plans.css";
 import "@/styles/demo3/work.css";
 import "@/styles/demo3/process.css";
 import "@/styles/demo3/about.css";
+import "@/styles/demo3/contact.css";
+import "@/styles/demo3/partners.css";
+import "@/styles/demo3/products.css";
 
 /** 404 chung của website (địa chỉ không khớp route nào), cùng giao diện website chính. Factory có not-found riêng trong (spatial). */
 export const metadata: Metadata = {

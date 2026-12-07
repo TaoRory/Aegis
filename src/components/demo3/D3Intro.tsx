@@ -11,7 +11,7 @@ import { gsap, useGSAP } from "@/lib/motion";
 export const D3_INTRO_DONE = "d3:intro-done";
 
 const SESSION_KEY = "aegis-d3-intro";
-/** Đoạn đầu đường dẫn của bản xem trước (SITE_BASE bỏ dấu "/"); rỗng khi bản 2.0 đã ở gốc */
+/** Đoạn đầu đường dẫn của bản xem trước (SITE_BASE bỏ dấu "/"); rỗng khi website ở gốc (khi đó dòng bỏ tiền tố không làm gì) */
 const PREVIEW_SEGMENT = SITE_BASE.slice(1);
 
 /**

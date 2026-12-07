@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import nextConfig from "../next.config";
 import { siteStaticPaths, SITE_PREVIEW } from "@/content/main/routes";
+import { SITE_LIVE } from "@/content/main/shell";
 
 type Rule = { source: string; destination: string; permanent?: boolean };
 
@@ -42,9 +43,12 @@ describe("bảng chuyển hướng (next.config.ts)", async () => {
     for (const rule of fixed) expect(matches(rule.source, rule.destination), rule.source).toBe(false);
   });
 
-  // Khi còn xem trước ở /demo4, các trang bản 2.0 chưa nằm ở địa chỉ thật nên chưa so được với bảng chuyển hướng
-  it.skipIf(SITE_PREVIEW)("không luật nào che một trang đang sống của bản 2.0", () => {
-    for (const { href } of siteStaticPaths()) {
+  // Chỉ xét trang ĐANG SỐNG (SITE_LIVE): trang chưa dựng (blog, đào tạo…) có thể tạm bị chuyển hướng; dựng xong thì thêm vào
+  // SITE_LIVE và bài này buộc gỡ luật đang che nó. Lúc xem trước (SITE_BASE khác rỗng) các trang chưa ở địa chỉ thật nên bỏ qua.
+  it.skipIf(SITE_PREVIEW)("không luật nào che một trang đang sống của website chính", () => {
+    const live = siteStaticPaths().filter(({ key }) => SITE_LIVE.includes(key));
+    expect(live.length).toBeGreaterThan(5);
+    for (const { href } of live) {
       const hit = rules.find((rule) => matches(rule.source, href));
       expect(hit?.source, href).toBeUndefined();
     }

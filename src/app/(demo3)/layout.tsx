@@ -22,7 +22,8 @@ import "@/styles/demo3/partners.css";
 import "@/styles/demo3/products.css";
 
 /**
- * Website chính của Aegis (trước là bản /demo3): hướng "tài sản số", gói Own / Grow / Amplify, tiếng Anh ở gốc, tiếng Việt ở /vi.
+ * Website chính của Aegis (bản 2.0: web app / phần mềm làm riêng và marketing thuê ngoài), tiếng Việt ở gốc, tiếng Anh ở /en.
+ * Địa chỉ lấy từ src/content/main/routes.ts, nội dung từ src/content/main/*, trang ở src/components/demo3/pages.
  * Dùng lại class nền .d2-* của /demo2 (vỏ mang cả hai class .d2 .d3); kiểu riêng nằm ở src/styles/demo3/.
  * Chuyển động theo bộ công thức aegis-web-kit (src/components/demo3/fx, src/styles/motion-kit.css): khối trồi lên bằng <Rise>.
  * Header và footer do từng trang dựng qua D3Shell vì chúng phụ thuộc ngôn ngữ.

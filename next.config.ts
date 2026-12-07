@@ -7,6 +7,63 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
+/** Địa chỉ cũ của website chính → trang của bản 2.0. `[nguồn, đích]`, mọi luật là 308. */
+function mainRedirects() {
+  const table: [string, string][] = [
+    // Bản xem trước /demo4 và bản /demo3 cũ
+    ["/demo4/en", "/en"],
+    ["/demo4/en/:path*", "/en/:path*"],
+    ["/demo4", "/"],
+    ["/demo4/:path*", "/:path*"],
+    ["/demo3/vi", "/"],
+    ["/demo3/vi/:path*", "/"],
+    ["/demo3", "/en"],
+    ["/demo3/:path*", "/en"],
+    // Tiếng Việt cũ ở /vi
+    ["/vi", "/"],
+    ["/vi/contact", "/lien-he"],
+    ["/vi/about", "/ve-aegis"],
+    ["/vi/process", "/ve-aegis"],
+    ["/vi/work", "/ve-aegis"],
+    ["/vi/work/:slug", "/ve-aegis"],
+    ["/vi/services", "/"],
+    ["/vi/services/web", "/web-app"],
+    ["/vi/services/growth", "/marketing-thue-ngoai"],
+    ["/vi/services/social", "/marketing-thue-ngoai"],
+    ["/vi/services/ai", "/"],
+    ["/vi/plans", "/marketing-thue-ngoai"],
+    // Blog chưa có bài nào: tạm về trang chủ, gỡ khi dựng blog
+    ["/vi/blog", "/"],
+    ["/vi/blog/:slug", "/"],
+    // Tiếng Anh cũ ở gốc
+    ["/contact", "/en/contact"],
+    ["/about", "/en/about"],
+    ["/process", "/en/about"],
+    ["/work", "/en/about"],
+    ["/work/:slug", "/en/about"],
+    ["/services", "/en"],
+    ["/services/web", "/en/web-app"],
+    ["/services/growth", "/en/marketing-outsourcing"],
+    ["/services/social", "/en/marketing-outsourcing"],
+    ["/services/ai", "/en"],
+    ["/plans", "/en/marketing-outsourcing"],
+    ["/blog", "/en"],
+    ["/blog/:slug", "/en"],
+    // Địa chỉ ngắn của trang chính đời đầu
+    ["/web", "/web-app"],
+    ["/software", "/web-app"],
+    ["/marketing", "/marketing-thue-ngoai"],
+    ["/ai", "/"],
+    ["/en/web", "/en/web-app"],
+    ["/en/software", "/en/web-app"],
+    ["/en/marketing", "/en/marketing-outsourcing"],
+    ["/en/ai", "/en"],
+    ["/en/templates", "/en"],
+    ["/templates", "/en"],
+  ];
+  return table.map(([source, destination]) => ({ source, destination, permanent: true }));
+}
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
@@ -28,23 +85,13 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      // Website chính nay là bản demo3 (tiếng Anh ở gốc, tiếng Việt ở /vi). Địa chỉ của trang chính cũ → trang tương ứng của bản mới
-      { source: "/demo3", destination: "/", permanent: true },
-      { source: "/demo3/:path*", destination: "/:path*", permanent: true },
-      { source: "/en", destination: "/", permanent: true },
-      { source: "/en/contact", destination: "/contact", permanent: true },
-      { source: "/en/web", destination: "/services/web", permanent: true },
-      { source: "/en/ai", destination: "/services/ai", permanent: true },
-      { source: "/en/marketing", destination: "/services/social", permanent: true },
-      { source: "/en/software", destination: "/services", permanent: true },
-      { source: "/en/templates", destination: "/work", permanent: true },
-      { source: "/templates", destination: "/work", permanent: true },
-      { source: "/lien-he", destination: "/vi/contact", permanent: true },
-      { source: "/web", destination: "/vi/services/web", permanent: true },
-      { source: "/ai", destination: "/vi/services/ai", permanent: true },
-      { source: "/marketing", destination: "/vi/services/social", permanent: true },
-      { source: "/software", destination: "/vi/services", permanent: true },
-      { source: "/mau-giao-dien", destination: "/vi/work", permanent: true },
+      // Website chính bản 2.0 (lên gốc 2026-12-08): tiếng Việt ở gốc, tiếng Anh ở /en. Bảng địa chỉ: src/content/main/routes.ts.
+      // Địa chỉ của bản trước (tiếng Anh ở gốc, tiếng Việt ở /vi) → trang tương ứng, mỗi địa chỉ nhảy MỘT lần.
+      // Không dùng luật bắt cả /vi/:path* vì /vi/factory là khu khác. Khi dựng trang mới (blog, đào tạo…) nhớ gỡ luật đang che nó;
+      // tests/redirects.test.ts báo lỗi nếu một luật che trang đang sống.
+      ...mainRedirects(),
+      // Thư viện mẫu: trang danh mục không còn (từng mẫu vẫn ở /mau-giao-dien/<mẫu>)
+      { source: "/mau-giao-dien", destination: "/", permanent: true },
       // Địa chỉ nội bộ không công khai: /vi/factory/... về /factory/...
       { source: "/vi/factory", destination: "/factory", permanent: true },
       { source: "/vi/factory/:path*", destination: "/factory/:path*", permanent: true },
