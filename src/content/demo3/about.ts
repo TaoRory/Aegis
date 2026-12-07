@@ -30,7 +30,7 @@ type Person = Omit<D3Member, "short" | "role" | "bio">;
 const people: Person[] = [
   { id: "bao", name: "Trương Ngô Gia Bảo", initials: "TB", photo: { src: "/team/gia-bao.jpg", width: 1100, height: 1652 } },
   { id: "chi", name: "Nguyễn Thị Diệu Chi", initials: "NC", photo: { src: "/team/dieu-chi.jpg", width: 1100, height: 1650 } },
-  { id: "nhi", name: "Nguyễn Tuệ Nhi", initials: "NN", photo: null },
+  { id: "nhi", name: "Nguyễn Tuệ Nhi", initials: "NN", photo: { src: "/team/tue-nhi.jpg", width: 1100, height: 1650 } },
 ];
 
 /** `name` trong bảng chức danh: tên kèm học vị theo ngôn ngữ (ví dụ "ThS."); thiếu thì dùng tên gốc */

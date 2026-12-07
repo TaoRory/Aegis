@@ -176,7 +176,7 @@ for (const vp of [viewports[0], viewports[3]]) {
       );
     }
 
-    // Về Aegis: hàng logo + ban giám đốc (3 người, 2 ảnh, 1 ô chờ ảnh, CTO mang học vị)
+    // Về Aegis: hàng logo + ban giám đốc (3 người, đủ 3 ảnh, CTO mang học vị)
     await p.goto(baseUrl + s.about, { waitUntil: "networkidle" });
     await p.locator(".d3-team:visible").scrollIntoViewIfNeeded();
     await p.waitForTimeout(900);
@@ -191,11 +191,11 @@ for (const vp of [viewports[0], viewports[3]]) {
       };
     }, shownJs);
     check(
-      `${tag} về Aegis: hàng logo, 3 thẻ lãnh đạo (2 ảnh, 1 ô chờ ảnh), không còn Bá Cường, Diệu Chi mang học vị`,
+      `${tag} về Aegis: hàng logo, 3 thẻ lãnh đạo đủ ảnh, không còn Bá Cường, Diệu Chi mang học vị`,
       team.logos === 7 &&
         team.cards === 3 &&
-        team.loaded === 2 &&
-        team.empty === 1 &&
+        team.loaded === 3 &&
+        team.empty === 0 &&
         !team.names.some((n) => /Cường/.test(n)) &&
         team.names.some((n) => (lang === "vi" ? /^ThS\. .*Diệu Chi/ : /Diệu Chi, MSc/).test(n)),
       JSON.stringify(team),
