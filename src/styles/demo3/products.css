@@ -7,6 +7,7 @@
 @layer components {
   /* ---------- Màn đầu: hai sắc độ thay cho khối Aqua sau chữ ---------- */
   .d3 .d3-h1-quiet {
+    display: block; /* hai vế tiêu đề, mỗi vế một dòng */
     color: var(--fg-muted);
   }
 

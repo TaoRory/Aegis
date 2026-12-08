@@ -23,7 +23,7 @@ export function getMain(lang: SiteLang): D3Dict {
   const dict: D3Dict = {
     ...base,
     cta: h.cta,
-    home: { ...base.home, h1: h.hero.h1, lead: h.hero.lead, secondary: h.hero.secondary, assetLabel: h.hero.assetLabel, planNotes: h.hero.notes, seePlan: h.hero.seeMode },
+    home: { ...base.home, story: { ...base.home.story, muted: h.storyTitle[1] }, h1: h.hero.h1, lead: h.hero.lead, secondary: h.hero.secondary, assetLabel: h.hero.assetLabel, planNotes: h.hero.notes, seePlan: h.hero.seeMode },
     plans: { ...base.plans, items: base.plans.items.map((plan) => ({ ...plan, name: h.hero.modes[plan.id] })) },
     // Mô hình "phiếu yêu cầu": ba nhãn gói cũ (Own · Grow · Amplify) đổi thành hai sản phẩm
     mock: { ...base.mock, brief: { ...base.mock.brief, chips: [h.storyChips.site, h.storyChips.marketing] } },
@@ -31,7 +31,7 @@ export function getMain(lang: SiteLang): D3Dict {
       ...base.x,
       home: {
         ...base.x.home,
-        story: { ...base.x.home.story, paths: { site: { ...paths.site, plans: h.storyChips.site }, marketing: { ...paths.marketing, plans: h.storyChips.marketing } } },
+        story: { ...base.x.home.story, ink: h.storyTitle[0], paths: { site: { ...paths.site, plans: h.storyChips.site }, marketing: { ...paths.marketing, plans: h.storyChips.marketing } } },
       },
     },
   };

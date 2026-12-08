@@ -24,6 +24,8 @@ type HomeCopy = {
     notes: { own: string; grow: string; amplify: string };
     seeMode: string;
   };
+  /** Tiêu đề hai dòng của cảnh "tài sản lớn lên" (dòng đầu màu mực, dòng sau tông phụ) */
+  storyTitle: [string, string];
   /** Nhãn nhỏ trên hai lối của cảnh "tài sản lớn lên" */
   storyChips: { site: string; marketing: string };
   duo: { title: string; lead: string; open: string };
@@ -34,8 +36,9 @@ export const homeCopy: Record<SiteLang, HomeCopy> = {
   vi: {
     cta: "Nhận tư vấn",
     hero: {
-      h1: ["Doanh nghiệp bạn làm việc thế nào,", "Aegis xây phần mềm theo đúng như vậy."],
-      lead: "Website để khách tìm tới. App quản trị để đội bạn thôi chép tay từ Zalo sang Excel. Aegis nghe cách bạn vận hành trước rồi mới xây, xong thì giao hết cho bạn. Cần thêm khách thì có đội marketing chạy cùng mỗi tháng.",
+      // Chủ dự án viết (2026-12-08), giữ nguyên câu chữ
+      h1: ["Kiến tạo tài sản số.", "Xây dựng giá trị bền vững."],
+      lead: "Aegis đồng hành cùng doanh nghiệp kiến tạo tài sản số thông qua công nghệ, trí tuệ nhân tạo và chiến lược tăng trưởng. Từ thấu hiểu mô hình vận hành đến thiết kế và triển khai giải pháp, chúng tôi xây dựng những nền tảng mà doanh nghiệp thực sự làm chủ, có khả năng mở rộng và tạo ra giá trị lâu dài.",
       secondary: "Xem Aegis làm được gì",
       assetLabel: "Bấm thử một cách bắt đầu, xem phần nào được bật",
       modes: { own: "Web app", grow: "Web app + Marketing", amplify: "Marketing" },
@@ -46,6 +49,7 @@ export const homeCopy: Record<SiteLang, HomeCopy> = {
       },
       seeMode: "Xem kỹ hơn",
     },
+    storyTitle: ["Kiến tạo để trường tồn.", "Phát triển để dẫn đầu."],
     storyChips: { site: "Web app", marketing: "Marketing" },
     duo: {
       title: "Bạn đang cần việc nào?",
@@ -61,8 +65,9 @@ export const homeCopy: Record<SiteLang, HomeCopy> = {
   en: {
     cta: "Talk to us",
     hero: {
-      h1: ["However your business runs,", "Aegis builds the software to match."],
-      lead: "A website so customers can find you. An admin app so your team stops copying orders from chat into spreadsheets. Aegis learns how you work first, then builds, and hands everything over when it's done. Need more customers? Our marketing team runs alongside you each month.",
+      // Dòng tiêu đề do chủ dự án viết (2026-12-08); đoạn dẫn dịch từ bản tiếng Việt
+      h1: ["Building digital assets.", "Creating lasting value."],
+      lead: "Aegis works alongside businesses to build digital assets through technology, artificial intelligence and growth strategy. From understanding how you operate to designing and rolling out the solution, we build platforms your business truly owns, that can scale and that create lasting value.",
       secondary: "See what Aegis can build",
       assetLabel: "Try a starting point and see what switches on",
       modes: { own: "Web app", grow: "Web app + Marketing", amplify: "Marketing" },
@@ -73,6 +78,7 @@ export const homeCopy: Record<SiteLang, HomeCopy> = {
       },
       seeMode: "Look closer",
     },
+    storyTitle: ["Built to last.", "Grown to lead."],
     storyChips: { site: "Web app", marketing: "Marketing" },
     duo: {
       title: "Which one do you need right now?",

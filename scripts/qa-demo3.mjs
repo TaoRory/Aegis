@@ -24,7 +24,7 @@ const SITE = {
   en: { home: "/en", webapp: "/en/web-app", marketing: "/en/marketing-outsourcing", about: "/en/about", contact: "/en/contact" },
 };
 const HIDDEN = ["/dao-tao-ai", "/en/ai-training", "/tu-dong-hoa", "/en/automation", "/seminar", "/cong-cu"];
-const H1 = { vi: /Aegis xây phần mềm/, en: /Aegis builds the software/ };
+const H1 = { vi: /Kiến tạo tài sản số\.\s*Xây dựng giá trị bền vững\./, en: /Building digital assets\.\s*Creating lasting value\./ };
 const CTA = { vi: "Nhận tư vấn", en: "Talk to us" };
 
 const shownJs = `(sel) => [...document.querySelectorAll(sel)].filter((el) => el.getClientRects().length > 0)`;

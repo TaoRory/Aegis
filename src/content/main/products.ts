@@ -54,8 +54,9 @@ export const productCopy: Record<SiteLang, Record<ProductId, ProductCopy>> = {
     webapp: {
       name: "Web app và phần mềm làm riêng",
       line: "Website, app quản trị, phần mềm theo đúng quy trình của bạn. Aegis tư vấn, thiết kế rồi triển khai luôn.",
-      title: "Phần mềm làm riêng, vừa với cách doanh nghiệp bạn làm việc.",
-      lead: "Có khi là một website. Có khi là app quản lý đơn hàng cho đội mười người. Có khi chỉ cần sắp lại quy trình rồi chọn đúng công cụ. Aegis tư vấn, thiết kế và triển khai, xong thì giao hết cho bạn.",
+      // Chủ dự án viết (2026-12-08), giữ nguyên câu chữ
+      title: "Công nghệ được kiến tạo từ chính nhu cầu của doanh nghiệp.",
+      lead: "Aegis kết hợp tư duy kiến trúc hệ thống và năng lực phát triển công nghệ để xây dựng những giải pháp số có tính ứng dụng cao, khả năng mở rộng linh hoạt và giá trị lâu dài cho doanh nghiệp.",
       touch: {
         title: "Một ngày của doanh nghiệp bạn, còn bao nhiêu chỗ đang làm bằng tay?",
         lead: "Vài ví dụ để bạn dễ hình dung. Thấy chỗ nào quen thì đó là chỗ nên bắt đầu.",
@@ -132,8 +133,9 @@ export const productCopy: Record<SiteLang, Record<ProductId, ProductCopy>> = {
     webapp: {
       name: "Web apps & custom software",
       line: "Websites, admin apps, software shaped around your process. One team advises, designs and rolls it out.",
-      title: "Custom software that fits the way your business works.",
-      lead: "Sometimes it's a website. Sometimes it's an order app for a team of ten. Sometimes it's just redrawing the process and picking the right tool. Aegis advises, designs and rolls it out, then hands it all over to you.",
+      // Dịch từ bản tiếng Việt do chủ dự án viết (2026-12-08)
+      title: "Technology built from your business's own needs.",
+      lead: "Aegis combines systems-architecture thinking with hands-on engineering to build digital solutions that are genuinely useful, scale flexibly and deliver lasting value to your business.",
       touch: {
         title: "How much of your business day still runs by hand?",
         lead: "A few examples to make it concrete. If one feels familiar, that's the place to start.",
