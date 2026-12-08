@@ -28,6 +28,12 @@ type HomeCopy = {
   storyTitle: [string, string];
   /** Nhãn nhỏ trên hai lối của cảnh "tài sản lớn lên" */
   storyChips: { site: string; marketing: string };
+  /** Chú thích hai đường của biểu đồ và dòng ghi chú dưới biểu đồ */
+  storyLegend: { flat: string; asset: string; note: string };
+  /** Năm mốc của lối "Bắt đầu từ website" */
+  milestones: { title: string; text: string }[];
+  /** Nhãn của lớp AI trên khối "tài sản số" ở màn đầu */
+  aiLabel: string;
   duo: { title: string; lead: string; open: string };
   final: { title: string; call: string; callLine: string };
 };
@@ -36,59 +42,86 @@ export const homeCopy: Record<SiteLang, HomeCopy> = {
   vi: {
     cta: "Nhận tư vấn",
     hero: {
-      // Chủ dự án viết (2026-12-08), giữ nguyên câu chữ
+      // Chủ dự án viết (2026-12-08), giữ nguyên câu chữ. Đoạn dẫn, nút phụ, nhãn khối: theo đề xuất chuẩn hoá nội dung v2 (feedbacks/, 2026-12-08)
       h1: ["Kiến tạo tài sản số.", "Xây dựng giá trị bền vững."],
-      lead: "Aegis đồng hành cùng doanh nghiệp kiến tạo tài sản số thông qua công nghệ, trí tuệ nhân tạo và chiến lược tăng trưởng. Từ thấu hiểu mô hình vận hành đến thiết kế và triển khai giải pháp, chúng tôi xây dựng những nền tảng mà doanh nghiệp thực sự làm chủ, có khả năng mở rộng và tạo ra giá trị lâu dài.",
-      secondary: "Xem Aegis làm được gì",
-      assetLabel: "Bấm thử một cách bắt đầu, xem phần nào được bật",
+      lead: "Aegis kết hợp công nghệ, trí tuệ nhân tạo và marketing để xây dựng những nền tảng số mà doanh nghiệp có thể làm chủ, vận hành hiệu quả và phát triển lâu dài.",
+      secondary: "Khám phá giải pháp",
+      assetLabel: "Khám phá từng hướng triển khai.",
       modes: { own: "Web app", grow: "Web app + Marketing", amplify: "Marketing" },
       notes: {
         own: "Chỉ xây: website, web app hoặc app quản trị làm riêng. Giao kèm mã nguồn và mọi tài khoản, sau đó bạn tự chạy.",
-        grow: "Xây xong rồi đi tiếp: Aegis lo thêm SEO, nội dung và mạng xã hội mỗi tháng.",
+        grow: "Tiếp nối nền tảng công nghệ bằng SEO, nội dung và marketing để phát triển sự hiện diện số.",
         amplify: "Bạn đã có website rồi. Aegis lo mạng xã hội và nội dung, tặng kèm một landing page cho chiến dịch.",
       },
       seeMode: "Xem kỹ hơn",
     },
-    storyTitle: ["Kiến tạo để trường tồn.", "Phát triển để dẫn đầu."],
+    // Theo đề xuất chuẩn hoá nội dung v2 (2026-12-08)
+    storyTitle: ["Xây dựng là điểm khởi đầu.", "Gia tăng giá trị là hành trình."],
     storyChips: { site: "Web app", marketing: "Marketing" },
+    storyLegend: {
+      flat: "Website không được phát triển",
+      asset: "Tài sản số được đầu tư liên tục",
+      note: "Minh họa mô hình phát triển, không đại diện cho số liệu thực tế.",
+    },
+    milestones: [
+      { title: "Ra mắt.", text: "Đưa website vào hoạt động với nền tảng kỹ thuật hoàn chỉnh." },
+      { title: "Bàn giao.", text: "Chuyển giao tài sản và quyền quản trị theo phạm vi dự án." },
+      { title: "Tối ưu tìm kiếm.", text: "Xây dựng nền tảng SEO để tăng khả năng được tìm thấy." },
+      { title: "Phát triển nội dung.", text: "Duy trì thông tin cập nhật, hữu ích và nhất quán với thương hiệu." },
+      { title: "Mở rộng tiếp cận.", text: "Kết nối thương hiệu với khách hàng tiềm năng qua các kênh truyền thông số." },
+    ],
+    aiLabel: "AI theo nhu cầu doanh nghiệp",
     duo: {
-      title: "Bạn đang cần việc nào?",
-      lead: "Chọn việc đang gấp hơn. Việc còn lại thêm sau, khi bạn thấy cần.",
+      title: "Doanh nghiệp cần bắt đầu từ đâu?",
+      lead: "Lựa chọn giải pháp phù hợp với mục tiêu hiện tại và mở rộng theo từng giai đoạn.",
       open: "Xem kỹ hơn",
     },
     final: {
-      title: "Kể cho Aegis nghe bạn đang vướng ở đâu.",
+      title: "Cùng xây dựng bước phát triển tiếp theo.",
       call: "Nhận tư vấn",
-      callLine: "Phiếu ngắn, phần lớn là bấm chọn. Aegis đọc rồi gửi lại hướng làm đề xuất cho bạn.",
+      callLine: "Chia sẻ nhu cầu và nhận đề xuất giải pháp từ Aegis.",
     },
   },
   en: {
     cta: "Talk to us",
     hero: {
-      // Dòng tiêu đề do chủ dự án viết (2026-12-08); đoạn dẫn dịch từ bản tiếng Việt
+      // Dòng tiêu đề và nút phụ theo chủ dự án / đề xuất v2 (2026-12-08); phần còn lại dịch từ bản tiếng Việt
       h1: ["Building digital assets.", "Creating lasting value."],
-      lead: "Aegis works alongside businesses to build digital assets through technology, artificial intelligence and growth strategy. From understanding how you operate to designing and rolling out the solution, we build platforms your business truly owns, that can scale and that create lasting value.",
-      secondary: "See what Aegis can build",
-      assetLabel: "Try a starting point and see what switches on",
+      lead: "Aegis brings together technology, artificial intelligence and marketing to build digital platforms your business can own, run efficiently and grow over the long term.",
+      secondary: "Explore our solutions",
+      assetLabel: "Explore each path.",
       modes: { own: "Web app", grow: "Web app + Marketing", amplify: "Marketing" },
       notes: {
         own: "Build only: a custom website, web app or admin app. Handed over with the source code and every account, and you run it from there.",
-        grow: "Build, then keep going: Aegis adds SEO, content and social every month.",
+        grow: "Building on the technology foundation with SEO, content and marketing to grow your digital presence.",
         amplify: "You already have a website. Aegis runs social and content, with a campaign landing page included.",
       },
       seeMode: "Look closer",
     },
-    storyTitle: ["Built to last.", "Grown to lead."],
+    storyTitle: ["Building is the starting point.", "Growing its value is the journey."],
     storyChips: { site: "Web app", marketing: "Marketing" },
+    storyLegend: {
+      flat: "A website that isn't developed further",
+      asset: "A digital asset with continued investment",
+      note: "Illustrates a growth model; not based on real data.",
+    },
+    milestones: [
+      { title: "Launch.", text: "The website goes live on a complete technical foundation." },
+      { title: "Handover.", text: "Assets and admin access are transferred within the project scope." },
+      { title: "Search optimisation.", text: "An SEO foundation that makes you easier to find." },
+      { title: "Content growth.", text: "Information kept current, useful and consistent with your brand." },
+      { title: "Wider reach.", text: "Connecting your brand with potential customers across digital channels." },
+    ],
+    aiLabel: "AI built around your business",
     duo: {
-      title: "Which one do you need right now?",
-      lead: "Pick the more urgent one. The other can come later, when you feel the need.",
+      title: "Where should your business start?",
+      lead: "Choose the solution that fits your current goals, then expand stage by stage.",
       open: "Look closer",
     },
     final: {
-      title: "Tell Aegis where you're stuck.",
+      title: "Let's build your next stage of growth.",
       call: "Talk to us",
-      callLine: "A short form, mostly taps. Aegis reads it and replies with a suggested way forward.",
+      callLine: "Share your needs and get a proposed solution from Aegis.",
     },
   },
 };

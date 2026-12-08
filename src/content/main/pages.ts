@@ -2,15 +2,15 @@ import type { SiteLang } from "./routes";
 
 /**
  * Chữ của các trang bản 2.0. Mỗi khối chỉ được thêm vào đây SAU khi chủ dự án duyệt bảng nháp (xem master plan, mục 13).
- * Hiện có: trang liên hệ, dùng nguyên chữ của trang liên hệ đang chạy trên website chính.
+ * Hiện có: trang liên hệ (chữ theo đề xuất chuẩn hoá nội dung v2, 2026-12-08).
  */
 export const contactCopy: Record<SiteLang, { title: string; lead: string }> = {
   vi: {
-    title: "Kể cho Aegis về dự án của bạn",
-    lead: "Mỗi màn một câu hỏi, khoảng một phút. Các câu sau đổi theo hạng mục bạn chọn.",
+    title: "Chia sẻ nhu cầu của doanh nghiệp.",
+    lead: "Khảo sát ngắn để Aegis hiểu mục tiêu và đề xuất giải pháp phù hợp.",
   },
   en: {
-    title: "Tell us about your project",
-    lead: "One question per screen, about a minute. Later questions adapt to the service you pick.",
+    title: "Tell us about your business needs.",
+    lead: "A short survey so Aegis can understand your goals and propose the right solution.",
   },
 };

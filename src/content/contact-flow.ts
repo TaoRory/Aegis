@@ -37,16 +37,22 @@ export interface ChoiceQuestion {
   optional?: boolean;
 }
 
+/** Mô tả riêng của thẻ dịch vụ trong form (đề xuất chuẩn hoá nội dung v2, 2026-12-08); dịch vụ không có ở đây dùng `summary` */
+const cardNotes: Partial<Record<ServiceId, string>> = {
+  ai: "Tư vấn và triển khai giải pháp AI phù hợp với quy trình vận hành thực tế.",
+  software: "Tư vấn, triển khai và tùy chỉnh hệ thống theo nhu cầu vận hành.",
+};
+
 export const serviceQuestion = {
-  title: "Bạn cần Aegis dựng gì?",
+  title: "Doanh nghiệp đang quan tâm đến giải pháp nào?",
   hint: "Chọn một hạng mục chính. Các câu sau sẽ đổi theo lựa chọn của bạn.",
   options: [
-    ...services.map((s) => ({ value: s.id as FlowServiceId, label: s.shortTitle, title: s.title, note: s.summary })),
+    ...services.map((s) => ({ value: s.id as FlowServiceId, label: s.shortTitle, title: s.title, note: cardNotes[s.id] ?? s.summary })),
     {
       value: OTHER_SERVICE as FlowServiceId,
-      label: "Nhiều hạng mục / chưa chắc",
-      title: "Nhiều hạng mục / chưa chắc, cần Aegis tư vấn",
-      note: "Kể ngắn bài toán của bạn, Aegis tư vấn giải pháp phù hợp rồi triển khai.",
+      label: "Cần tư vấn thêm",
+      title: "Cần tư vấn thêm (nhiều hạng mục hoặc chưa chắc)",
+      note: "Chia sẻ nhu cầu để Aegis đề xuất giải pháp phù hợp.",
     },
   ],
 };
@@ -56,7 +62,7 @@ export const branchQuestions: Record<FlowServiceId, ChoiceQuestion[]> = {
     {
       id: "ai_tasks",
       kind: "multi",
-      title: "Bạn muốn AI làm việc gì?",
+      title: "Doanh nghiệp muốn ứng dụng AI vào công việc nào?",
       hint: "Chọn một hoặc nhiều.",
       allowOther: true,
       options: [
@@ -69,7 +75,7 @@ export const branchQuestions: Record<FlowServiceId, ChoiceQuestion[]> = {
     {
       id: "ai_data",
       kind: "single",
-      title: "Dữ liệu hiện đang nằm ở đâu?",
+      title: "Dữ liệu hiện được lưu trữ ở đâu?",
       options: [
         { value: "sheets", label: "Excel / Google Sheets" },
         { value: "software", label: "Phần mềm đang dùng" },
@@ -80,7 +86,7 @@ export const branchQuestions: Record<FlowServiceId, ChoiceQuestion[]> = {
     {
       id: "ai_stage",
       kind: "single",
-      title: "Bạn đang ở bước nào?",
+      title: "Doanh nghiệp đã triển khai AI ở mức nào?",
       options: [
         { value: "clear", label: "Đã rõ việc cần AI làm" },
         { value: "tried", label: "Đã thử vài công cụ AI" },
@@ -106,7 +112,7 @@ export const branchQuestions: Record<FlowServiceId, ChoiceQuestion[]> = {
     {
       id: "sw_current",
       kind: "single",
-      title: "Hiện đang quản lý bằng gì?",
+      title: "Doanh nghiệp đang sử dụng công cụ quản lý nào?",
       options: [
         { value: "sheets", label: "Excel / Google Sheets" },
         { value: "software", label: "Một phần mềm khác" },
@@ -156,8 +162,8 @@ export const branchQuestions: Record<FlowServiceId, ChoiceQuestion[]> = {
     {
       id: "web_style",
       kind: "style",
-      title: "Bạn thích style nào?",
-      hint: "Các style trong thư viện mẫu của Aegis (thương hiệu trong mẫu là giả định). Chưa chọn được thì bỏ qua.",
+      title: "Bạn yêu thích phong cách thiết kế nào?",
+      hint: "Tham khảo thư viện thiết kế của Aegis. Các thương hiệu trong mẫu chỉ mang tính minh họa.",
       optional: true,
       options: templates.map((t) => ({ value: t.slug, label: t.name, note: t.industry })),
     },
@@ -217,21 +223,21 @@ export const commonQuestions: ChoiceQuestion[] = [
 ];
 
 export const messageStep = {
-  title: "Kể thêm một chút về bài toán?",
+  title: "Chia sẻ thêm về nhu cầu (không bắt buộc)",
   /** Nhánh "chưa chắc" bắt buộc mô tả để Aegis có thông tin tư vấn */
   titleOther: "Kể ngắn bài toán của bạn",
-  hint: "Không bắt buộc. Có thể dán link website hiện tại hoặc trang bạn thích.",
+  hint: "Có thể dán link website hiện tại hoặc trang bạn thích.",
   hintOther: "Doanh nghiệp đang làm gì, đang vướng ở đâu, muốn đạt điều gì.",
   placeholder: "Ví dụ: Công ty có 30 nhân viên bán hàng, đang theo dõi đơn bằng Excel và hay bị sót…",
 };
 
 export const contactStep = {
-  title: "Aegis liên hệ lại với bạn qua đâu?",
+  title: "Aegis có thể liên hệ với bạn qua đâu?",
   hint: "Aegis chỉ dùng thông tin này để trao đổi về nhu cầu của bạn.",
 };
 
 export const reviewStep = {
-  title: "Xem lại phiếu yêu cầu",
+  title: "Xem lại yêu cầu",
   hint: "Kiểm tra nhanh trước khi gửi. Bấm “Sửa” để quay lại câu bất kỳ.",
 };
 

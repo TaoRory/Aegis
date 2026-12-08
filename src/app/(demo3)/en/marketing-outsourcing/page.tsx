@@ -4,7 +4,7 @@ import { productCopy } from "@/content/main/products";
 
 const copy = productCopy.en.marketing;
 
-export const metadata = mainMeta(`${copy.name} — Aegis`, copy.lead, "en", "marketing");
+export const metadata = mainMeta(`${copy.name} | Aegis`, copy.lead, "en", "marketing");
 
 export default function Page() {
   return <ProductPage lang="en" id="marketing" />;

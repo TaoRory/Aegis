@@ -4,7 +4,7 @@ import { homeCopy } from "@/content/main/home";
 
 const { hero } = homeCopy.vi;
 
-export const metadata = mainMeta(`Aegis — ${hero.h1.join(" ")}`, hero.lead, "vi", "home");
+export const metadata = mainMeta(`Aegis | ${hero.h1.join(" ")}`, hero.lead, "vi", "home");
 
 export default function Page() {
   return <HomePage lang="vi" />;

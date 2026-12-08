@@ -29,16 +29,16 @@ const copy: Record<SiteLang, ShellCopy> = {
     cta: "Nhận tư vấn",
     labels: { skip: "Bỏ qua đến nội dung chính", home: "Aegis, trang chủ", nav: "Điều hướng chính", lang: "Ngôn ngữ", menu: "Menu", close: "Đóng" },
     cursor: { view: "Xem", drag: "Kéo", open: "Mở", read: "Đọc" },
-    footer: { tagline: "Stands behind every stage of your business growth.", products: "Sản phẩm", company: "Công ty", other: "Khác", rights: "© Aegis" },
-    pages: { webapp: "Web app và phần mềm làm riêng", marketing: "Marketing thuê ngoài", training: "Đào tạo AI", automation: "Tự động hoá", seminar: "Seminar", contact: "Liên hệ", privacy: "Chính sách bảo mật" },
+    footer: { tagline: "Đồng hành cùng doanh nghiệp qua từng giai đoạn phát triển.", products: "Giải pháp", company: "Công ty", other: "Khác", rights: "© Aegis" },
+    pages: { webapp: "Giải pháp công nghệ", marketing: "Marketing & Tăng trưởng", training: "Đào tạo AI", automation: "Tự động hoá", seminar: "Seminar", contact: "Liên hệ", privacy: "Chính sách bảo mật" },
   },
   en: {
     nav: { webapp: "Web apps", marketing: "Marketing", training: "AI training", automation: "Automation", blog: "Blog", about: "About" },
     cta: "Talk to us",
     labels: { skip: "Skip to main content", home: "Aegis, home", nav: "Main navigation", lang: "Language", menu: "Menu", close: "Close" },
     cursor: { view: "View", drag: "Drag", open: "Open", read: "Read" },
-    footer: { tagline: "Stands behind every stage of your business growth.", products: "Products", company: "Company", other: "Other", rights: "© Aegis" },
-    pages: { webapp: "Web apps & custom software", marketing: "Marketing outsourcing", training: "AI training", automation: "Automation", contact: "Contact", privacy: "Privacy policy" },
+    footer: { tagline: "Your partner at every stage of growth.", products: "Solutions", company: "Company", other: "Other", rights: "© Aegis" },
+    pages: { webapp: "Digital Engineering", marketing: "Marketing & Growth", training: "AI training", automation: "Automation", contact: "Contact", privacy: "Privacy policy" },
   },
 };
 

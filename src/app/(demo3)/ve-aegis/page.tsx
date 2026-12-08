@@ -4,7 +4,7 @@ import { getMain } from "@/content/main";
 
 const { about } = getMain("vi");
 
-export const metadata = mainMeta(`${about.title} — Aegis`, about.statement, "vi", "about");
+export const metadata = mainMeta(`${about.title} | Aegis`, about.statement, "vi", "about");
 
 export default function Page() {
   return <AboutPage lang="vi" />;

@@ -40,7 +40,7 @@ const members = (roles: Record<string, { short: string; role: string; name?: str
 const copy = {
   en: {
     team: {
-      label: "Board of Directors",
+      label: "Leadership Team",
       title: "The people behind Aegis",
       members: members({
         bao: { short: "CEO", role: "Founder / Chief Executive Officer" },
@@ -51,7 +51,7 @@ const copy = {
   },
   vi: {
     team: {
-      label: "Ban giám đốc",
+      label: "Đội ngũ lãnh đạo",
       title: "Những người đứng sau Aegis",
       members: members({
         bao: { short: "CEO", role: "Nhà sáng lập / Giám đốc điều hành" },

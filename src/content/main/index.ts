@@ -1,5 +1,6 @@
 import { getD3, type D3Dict, type D3ServiceId } from "@/content/demo3";
 
+import { aboutCopy } from "./about";
 import { homeCopy } from "./home";
 import { productCopy, type ProductId } from "./products";
 import type { SiteLang } from "./routes";
@@ -19,11 +20,26 @@ export function getMain(lang: SiteLang): D3Dict {
   if (cached) return cached;
   const base = getD3(lang);
   const h = homeCopy[lang];
+  const a = aboutCopy[lang];
   const paths = base.x.home.story.paths;
+  const story = { ...base.home.story, muted: h.storyTitle[1], ...h.storyLegend, milestones: h.milestones };
   const dict: D3Dict = {
     ...base,
     cta: h.cta,
-    home: { ...base.home, story: { ...base.home.story, muted: h.storyTitle[1] }, h1: h.hero.h1, lead: h.hero.lead, secondary: h.hero.secondary, assetLabel: h.hero.assetLabel, planNotes: h.hero.notes, seePlan: h.hero.seeMode },
+    chrome: { ...base.chrome, custom: h.aiLabel },
+    about: {
+      ...base.about,
+      title: a.title,
+      statement: a.statement,
+      story: [
+        { ...base.about.story[0], text: a.problem },
+        { ...base.about.story[1], text: a.mission },
+      ],
+      values: base.about.values.map((value, i) => ({ ...value, description: a.values[i] ?? value.description })),
+      promiseLabel: a.promiseLabel,
+      promise: a.promise,
+    },
+    home: { ...base.home, story, h1: h.hero.h1, lead: h.hero.lead, secondary: h.hero.secondary, assetLabel: h.hero.assetLabel, planNotes: h.hero.notes, seePlan: h.hero.seeMode },
     plans: { ...base.plans, items: base.plans.items.map((plan) => ({ ...plan, name: h.hero.modes[plan.id] })) },
     // Mô hình "phiếu yêu cầu": ba nhãn gói cũ (Own · Grow · Amplify) đổi thành hai sản phẩm
     mock: { ...base.mock, brief: { ...base.mock.brief, chips: [h.storyChips.site, h.storyChips.marketing] } },
@@ -31,7 +47,7 @@ export function getMain(lang: SiteLang): D3Dict {
       ...base.x,
       home: {
         ...base.x.home,
-        story: { ...base.x.home.story, ink: h.storyTitle[0], paths: { site: { ...paths.site, plans: h.storyChips.site }, marketing: { ...paths.marketing, plans: h.storyChips.marketing } } },
+        story: { ...base.x.home.story, ink: h.storyTitle[0], paths: { site: { ...paths.site, plans: h.storyChips.site, flat: h.storyLegend.flat }, marketing: { ...paths.marketing, plans: h.storyChips.marketing } } },
       },
     },
   };
@@ -39,21 +55,14 @@ export function getMain(lang: SiteLang): D3Dict {
   return dict;
 }
 
-/** Một sản phẩm, đã ghép chữ riêng (products.ts) với danh sách bàn giao và các bước làm việc lấy từ từ điển đang chạy */
+/** Một sản phẩm, đã ghép chữ riêng (products.ts, gồm cả các bước làm việc) với danh sách bàn giao lấy từ từ điển đang chạy */
 export function getProduct(lang: SiteLang, id: ProductId) {
   const t = getMain(lang);
   const copy = productCopy[lang][id];
   if (id === "webapp") {
-    return { id, ...copy, mock: "web" as D3ServiceId, preset: "web", handover: t.own.items.map((item) => item.name), steps: t.process.steps.slice(0, 4) };
+    return { id, ...copy, mock: "web" as D3ServiceId, preset: "web", handover: t.own.items.map((item) => item.name) };
   }
-  return {
-    id,
-    ...copy,
-    mock: "social" as D3ServiceId,
-    preset: "marketing",
-    handover: null,
-    steps: [t.process.steps[0], t.process.steps[1], t.process.steps[4]],
-  };
+  return { id, ...copy, mock: "social" as D3ServiceId, preset: "marketing", handover: null };
 }
 
 export type MainProduct = ReturnType<typeof getProduct>;

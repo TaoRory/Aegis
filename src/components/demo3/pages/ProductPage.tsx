@@ -38,7 +38,7 @@ export function ProductPage({ lang, id }: { lang: SiteLang; id: ProductId }) {
     <D3Shell chrome={mainChrome(lang, id)}>
       <header className="d2-wrap d2-pagehead d2-svc-head d3-svc-hero">
         <div>
-          <p className="d2-small font-semibold text-muted">{product.name}</p>
+          <p className="d2-small font-semibold text-muted">{product.label ?? product.name}</p>
           <SplitReveal as="h1" trigger="load" className="d2-display d3-lines d3-product-title mt-5">
             {product.title}
           </SplitReveal>

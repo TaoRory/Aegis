@@ -28,7 +28,7 @@ interface QuestionText {
 
 const questionsEn: Record<string, QuestionText> = {
   ai_tasks: {
-    title: "What do you want AI to do?",
+    title: "Where would your business like to apply AI?",
     hint: "Choose one or more.",
     options: {
       chatbot: "Answer customers (chatbot)",
@@ -38,11 +38,11 @@ const questionsEn: Record<string, QuestionText> = {
     },
   },
   ai_data: {
-    title: "Where does your data live today?",
+    title: "Where is your data stored today?",
     options: { sheets: "Excel / Google Sheets", software: "Software you already use", files: "Scattered files and paperwork", none: "No data yet" },
   },
   ai_stage: {
-    title: "Where are you in the process?",
+    title: "How far has your business gone with AI?",
     options: { clear: "I know what I want AI to do", tried: "I've tried a few AI tools", scratch: "Starting from scratch" },
   },
   sw_areas: {
@@ -51,7 +51,7 @@ const questionsEn: Record<string, QuestionText> = {
     options: { sales: "Sales / customers", inventory: "Inventory", hr: "HR", finance: "Finance", projects: "Projects / tasks" },
   },
   sw_current: {
-    title: "What do you use to manage it today?",
+    title: "Which management tools does your business use today?",
     options: { sheets: "Excel / Google Sheets", software: "Another piece of software", paper: "Paperwork", none: "Nothing yet" },
   },
   sw_users: {
@@ -68,8 +68,8 @@ const questionsEn: Record<string, QuestionText> = {
     options: { form: "Information-collection form", cms: "Manage content yourself", accounts: "Accounts & permissions", i18n: "Multiple languages", payment: "Online payment" },
   },
   web_style: {
-    title: "Which style do you like?",
-    hint: "The styles in Aegis's template library (the brands in the templates are fictional). Can't choose? Skip.",
+    title: "Which design style do you prefer?",
+    hint: "Browse Aegis's design library. The brands in the templates are for illustration only.",
   },
   mkt_goal: {
     title: "What is the main goal?",
@@ -90,21 +90,27 @@ const questionsEn: Record<string, QuestionText> = {
   },
 };
 
+/** Mô tả riêng của thẻ dịch vụ trong form, cùng khoá với `cardNotes` ở contact-flow.ts */
+const cardNotesEn: Partial<Record<ServiceId, string>> = {
+  ai: "Advice and rollout of AI solutions that fit how your business actually operates.",
+  software: "Advice, rollout and customisation of systems around your operational needs.",
+};
+
 const messageStepEn = {
-  title: "Tell us a bit more about the problem?",
+  title: "Tell us more about your needs (optional)",
   titleOther: "Briefly describe your problem",
-  hint: "Optional. You can paste your current website link or a page you like.",
+  hint: "You can paste your current website link or a page you like.",
   hintOther: "What the business does, where you're stuck, what you want to achieve.",
   placeholder: "For example: We have 30 sales staff, track orders in Excel and often miss some…",
 };
 
 const contactStepEn = {
-  title: "How should Aegis get back to you?",
+  title: "How can Aegis reach you?",
   hint: "Aegis only uses this information to discuss your needs.",
 };
 
 const reviewStepEn = {
-  title: "Review your request sheet",
+  title: "Review your request",
   hint: "Quick check before sending. Press “Edit” to go back to any question.",
 };
 
@@ -146,19 +152,19 @@ function buildEn(): Flow {
   const branches = Object.fromEntries(Object.entries(viBranches).map(([id, list]) => [id, list.map(translate)])) as Record<FlowServiceId, ChoiceQuestion[]>;
   const common = viCommon.map(translate);
   const serviceQuestion = {
-    title: "What should Aegis build for you?",
+    title: "Which solution is your business interested in?",
     hint: "Choose one main category. The next questions change with your choice.",
     options: viServiceQuestion.options.map((option): ServiceOption => {
       if (option.value === OTHER_SERVICE) {
         return {
           value: option.value,
-          label: "Several categories / not sure",
-          title: "Several categories / not sure, I need Aegis to advise",
-          note: "Tell us your problem briefly; Aegis advises on a fitting solution, then delivers it.",
+          label: "Need more advice",
+          title: "Need more advice (several categories or not sure)",
+          note: "Share your needs and Aegis will propose a fitting solution.",
         };
       }
       const text = serviceTextEn[option.value as ServiceId];
-      return { value: option.value, label: text.shortTitle, title: text.title, note: text.summary };
+      return { value: option.value, label: text.shortTitle, title: text.title, note: cardNotesEn[option.value as ServiceId] ?? text.summary };
     }),
   };
   return build(serviceQuestion, branches, common, messageStepEn, contactStepEn, reviewStepEn);
