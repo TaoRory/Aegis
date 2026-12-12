@@ -5,12 +5,13 @@ import { answerLabels, type ContactInput } from "@/lib/contact/schema";
  * Lead: một lần khách để lại thông tin qua website. MỘT kiểu dữ liệu cho mọi form:
  * - "consultation": form nhận tư vấn (form từng bước);
  * - "seminar": đăng ký seminar hoặc đăng ký quan tâm;
- * - "workflow": yêu cầu tuỳ chỉnh một template n8n.
+ * - "workflow": yêu cầu tuỳ chỉnh một template n8n;
+ * - "tool": yêu cầu đặt lịch tư vấn sau khi dùng một công cụ miễn phí (src/lib/tools/booking.ts).
  *
  * Lead đã ở dạng "sẵn để đọc": `topic` và `details` là chữ tiếng Việt cho người của Aegis đọc trong email và Slack,
  * nên phần gửi tin không cần biết câu hỏi của từng form. File này thuần logic (không gọi mạng) để kiểm thử được.
  */
-export type LeadKind = "consultation" | "seminar" | "workflow";
+export type LeadKind = "consultation" | "seminar" | "workflow" | "tool";
 
 export interface LeadSource {
   /** Trang khách đang đứng lúc gửi (chỉ đường dẫn, không có tên miền) */
@@ -39,6 +40,7 @@ export const LEAD_KIND_LABEL: Record<LeadKind, string> = {
   consultation: "Tư vấn",
   seminar: "Seminar",
   workflow: "Template n8n",
+  tool: "Công cụ miễn phí",
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

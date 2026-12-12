@@ -2,7 +2,8 @@ import { getMain, PRODUCT_IDS } from "@/content/main";
 import { homeCopy } from "@/content/main/home";
 import { productCopy } from "@/content/main/products";
 import { siteHref, type SiteLang } from "@/content/main/routes";
-import { mainChrome } from "@/content/main/shell";
+import { isLive, mainChrome } from "@/content/main/shell";
+import { hubCopy, TOOL_IDS, TOOL_ROUTE } from "@/content/main/tools/hub";
 
 import { AboutTeam } from "../AboutTeam";
 import { D3Asset } from "../D3Asset";
@@ -23,7 +24,8 @@ import { MainFinal } from "./MainFinal";
  * "tư vấn, xây web app = tài sản số của doanh nghiệp" và "marketing thuê ngoài". Đào tạo AI tạm ẩn.
  *
  * Phân cảnh: màn đầu (lời chào hàng + khối "tài sản số" ba nút) → tường logo đối tác → cảnh ghim "tài sản lớn lên" (hai lối: web app / marketing)
- * → hai việc Aegis làm (hai cột chữ lớn ngăn bằng đường kẻ, không dùng thẻ hộp) → đội ngũ → lời mời cuối.
+ * → hai việc Aegis làm (hai cột chữ lớn ngăn bằng đường kẻ, không dùng thẻ hộp) → lối vào công cụ miễn phí (chỉ công cụ đã mở)
+ * → đội ngũ → lời mời cuối.
  * Các khối dùng lại nguyên component của website đang chạy; chữ đổi qua `getMain` (xem src/content/main/index.ts).
  */
 export function HomePage({ lang }: { lang: SiteLang }) {
@@ -31,6 +33,8 @@ export function HomePage({ lang }: { lang: SiteLang }) {
   const copy = homeCopy[lang];
   const webapp = siteHref(lang, "webapp");
   const marketing = siteHref(lang, "marketing");
+  const hub = hubCopy[lang];
+  const tools = isLive("tools") ? TOOL_IDS.filter((id) => isLive(TOOL_ROUTE[id])) : [];
 
   return (
     <D3Shell chrome={mainChrome(lang, "home")}>
@@ -91,7 +95,41 @@ export function HomePage({ lang }: { lang: SiteLang }) {
         </div>
       </section>
 
-      {/* 5. Đội ngũ */}
+      {/* 5. Lối vào công cụ miễn phí: khách tự xem kết quả trước, rồi mới quyết định có cần tư vấn */}
+      {tools.length > 0 && (
+        <section aria-labelledby="d3-entry-title" className="d2-wrap d2-section-tight">
+          <div className="d2-split-head">
+            <SplitReveal as="h2" id="d3-entry-title" className="d2-h2 d3-lines">
+              {hub.home.title}
+            </SplitReveal>
+            <p className="d2-lead">{hub.home.lead}</p>
+          </div>
+          <div className="d3-entries">
+            {tools.map((id, index) => {
+              const tool = hub.tools[id];
+              return (
+                <Rise as={D3Link} key={id} index={index} href={siteHref(lang, TOOL_ROUTE[id])} className="d3-entry" data-tool={id} data-cursor="open">
+                  <span className="d3-entry-label">{tool.label}</span>
+                  <span className="d3-entry-q">{tool.question}</span>
+                  <span className="d3-entry-line">{tool.lead}</span>
+                  <span className="d3-duo-open">
+                    {tool.cta}
+                    <ArrowSwap />
+                  </span>
+                </Rise>
+              );
+            })}
+          </div>
+          <p className="d3-entries-all">
+            <D3Link href={siteHref(lang, "tools")} className="d3-next-product-link">
+              {hub.home.all}
+              <ArrowSwap />
+            </D3Link>
+          </p>
+        </section>
+      )}
+
+      {/* 6. Đội ngũ */}
       <AboutTeam t={t} />
 
       <MainFinal lang={lang} />

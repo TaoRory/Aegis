@@ -4,7 +4,7 @@
  *
  * - `SITE_BASE`: tiền tố khi cần dựng một bản xem trước (ví dụ "/demo4": trang mang noindex, không vào sitemap).
  *   Website đang chạy ở gốc nên để "". Muốn xem trước lại thì đặt tiền tố và dời các trang vào thư mục cùng tên.
- * - Trang chỉ có tiếng Việt thì `en: null` (seminar, công cụ): không khai báo hreflang, nút EN dẫn về trang chủ tiếng Anh.
+ * - Trang chỉ có tiếng Việt thì `en: null` (seminar): không khai báo hreflang, nút EN dẫn về trang chủ tiếng Anh.
  * - Không đặt file này phụ thuộc vào thứ gì khác: script QA và kiểm thử đọc thẳng nó.
  */
 export type SiteLang = "vi" | "en";
@@ -21,7 +21,12 @@ export const SITE_ROUTES = {
   training: { vi: "/dao-tao-ai", en: "/ai-training" },
   automation: { vi: "/tu-dong-hoa", en: "/automation" },
   seminar: { vi: "/seminar", en: null },
-  tools: { vi: "/cong-cu", en: null },
+  // Công cụ miễn phí (phễu 2026-12-12): danh mục và từng công cụ. Trang nào đã mở thì có khoá trong SITE_LIVE (shell.ts).
+  tools: { vi: "/cong-cu", en: "/free-tools" },
+  toolSeo: { vi: "/cong-cu/kiem-tra-website", en: "/free-tools/seo-audit" },
+  toolTech: { vi: "/cong-cu/kiem-tra-cong-nghe", en: "/free-tools/technology-check" },
+  toolCost: { vi: "/cong-cu/chi-phi-doi-marketing", en: "/free-tools/team-cost" },
+  toolPlan: { vi: "/cong-cu/ke-hoach-marketing", en: "/free-tools/marketing-growth" },
   n8n: { vi: "/cong-cu/n8n", en: null },
   blog: { vi: "/blog", en: "/blog" },
   about: { vi: "/ve-aegis", en: "/about" },

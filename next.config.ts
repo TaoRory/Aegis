@@ -60,6 +60,10 @@ function mainRedirects() {
     ["/en/ai", "/en"],
     ["/en/templates", "/en"],
     ["/templates", "/en"],
+    // Công cụ miễn phí: địa chỉ ghi trong đề xuất phễu (/free-tools…) về bản tiếng Việt; bản tiếng Anh ở /en/free-tools
+    ["/free-tools", "/cong-cu"],
+    ["/free-tools/seo-audit", "/cong-cu/kiem-tra-website"],
+    ["/free-tools/technology-check", "/cong-cu/kiem-tra-cong-nghe"],
   ];
   return table.map(([source, destination]) => ({ source, destination, permanent: true }));
 }

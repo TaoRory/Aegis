@@ -6,13 +6,18 @@ import { siteAlt, siteHref, type RouteKey, type SiteLang } from "./routes";
  *
  * `SITE_LIVE`: những trang ĐÃ dựng xong ở bản xem trước. Menu và chân trang chỉ hiện mục nằm trong danh sách này,
  * để bản xem trước không có liên kết chết. Dựng xong trang nào thì thêm khoá của trang đó vào đây.
- * "tools" và "n8n" chỉ thêm khi kho workflow đã đủ template được kiểm thử (xem master plan, mục 4.1).
+ * Công cụ miễn phí (phễu 2026-12-12): "tools" là trang danh mục, mỗi công cụ một khoá ("toolSeo", "toolTech"…), mở lần lượt.
+ * "toolSeo" tự bật khi máy chủ có SEO_TOOL_URL + SEO_TOOL_TOKEN (cổng kiểm tra trên VPS): thiếu thì trang ẩn, không hiện bản rỗng.
+ * Kho workflow n8n ("n8n") đã gác ngày 2026-12-12.
  * Chủ dự án (2026-12-05): tạm ẨN Đào tạo AI vì chưa có sản phẩm; đưa "Web app · tài sản số" và Marketing lên trước.
  * "training", "seminar", "automation" vì vậy chưa nằm trong danh sách; trang của chúng cũng chưa dựng.
  */
-export const SITE_LIVE: readonly RouteKey[] = ["home", "webapp", "marketing", "about", "contact"];
+const SEO_TOOL_READY = Boolean(process.env.SEO_TOOL_URL && process.env.SEO_TOOL_TOKEN);
 
-const isLive = (key: RouteKey) => SITE_LIVE.includes(key);
+export const SITE_LIVE: readonly RouteKey[] = ["home", "webapp", "marketing", "about", "contact", "privacy", "tools", "toolTech", ...(SEO_TOOL_READY ? (["toolSeo"] as const) : [])];
+
+/** Trang `key` đã mở chưa (trang chưa mở thì route trả 404 và không có liên kết nào dẫn tới) */
+export const isLive = (key: RouteKey) => SITE_LIVE.includes(key);
 
 type ShellCopy = {
   nav: Partial<Record<RouteKey, string>>;
@@ -25,7 +30,7 @@ type ShellCopy = {
 
 const copy: Record<SiteLang, ShellCopy> = {
   vi: {
-    nav: { webapp: "Web app", marketing: "Marketing", training: "Đào tạo AI", automation: "Tự động hoá", tools: "Công cụ", blog: "Blog", about: "Về Aegis" },
+    nav: { webapp: "Web app", marketing: "Marketing", training: "Đào tạo AI", automation: "Tự động hoá", tools: "Công cụ miễn phí", blog: "Blog", about: "Về Aegis" },
     cta: "Nhận tư vấn",
     labels: { skip: "Bỏ qua đến nội dung chính", home: "Aegis, trang chủ", nav: "Điều hướng chính", lang: "Ngôn ngữ", menu: "Menu", close: "Đóng" },
     cursor: { view: "Xem", drag: "Kéo", open: "Mở", read: "Đọc" },
@@ -33,7 +38,7 @@ const copy: Record<SiteLang, ShellCopy> = {
     pages: { webapp: "Giải pháp công nghệ", marketing: "Marketing & Tăng trưởng", training: "Đào tạo AI", automation: "Tự động hoá", seminar: "Seminar", contact: "Liên hệ", privacy: "Chính sách bảo mật" },
   },
   en: {
-    nav: { webapp: "Web apps", marketing: "Marketing", training: "AI training", automation: "Automation", blog: "Blog", about: "About" },
+    nav: { webapp: "Web apps", marketing: "Marketing", training: "AI training", automation: "Automation", tools: "Free tools", blog: "Blog", about: "About" },
     cta: "Talk to us",
     labels: { skip: "Skip to main content", home: "Aegis, home", nav: "Main navigation", lang: "Language", menu: "Menu", close: "Close" },
     cursor: { view: "View", drag: "Drag", open: "Open", read: "Read" },

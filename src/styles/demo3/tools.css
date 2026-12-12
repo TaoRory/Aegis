@@ -1,0 +1,770 @@
+/* ============================================================================================================
+   Công cụ miễn phí của website chính (phễu 2026-12-12): lối vào trên trang chủ, trang danh mục, trang từng công cụ,
+   kết quả và form yêu cầu đặt lịch. Cùng quy tắc với products.css: thứ bậc đến từ CỠ CHỮ, HAI SẮC ĐỘ và ĐƯỜNG KẺ MẢNH,
+   không dùng thẻ hộp, không vạch màu ở mép. Chỉ dùng token của theme. Có kiểu in cho trang kết quả.
+   ============================================================================================================ */
+@layer components {
+  /* ---------- Trang chủ: lối vào công cụ ---------- */
+  .d3 .d3-entries {
+    display: grid;
+    margin-top: clamp(1.75rem, 1.2rem + 2vw, 3rem);
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .d3 .d3-entry {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding-block: clamp(1.5rem, 1.1rem + 1.8vw, 2.5rem);
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  .d3 .d3-entry-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--fg-muted);
+  }
+
+  .d3 :is(.d3-entry-q, .d3-tools-q) {
+    max-width: 16em;
+    font-family: var(--d2-font-display);
+    font-size: clamp(1.5rem, 1.1rem + 1.5vw, 2.25rem);
+    font-weight: 600;
+    line-height: 1.16;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  .d3 .d3-entry-line {
+    max-width: 30rem;
+    color: var(--fg-muted);
+    line-height: 1.5;
+  }
+
+  .d3 .d3-entries-all {
+    margin-top: clamp(1.25rem, 1rem + 1vw, 2rem);
+  }
+
+  @media (min-width: 56rem) {
+    .d3 .d3-entries {
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
+    }
+
+    .d3 .d3-entry {
+      padding-inline: 0 clamp(1.5rem, 1rem + 2vw, 3.5rem);
+    }
+
+    .d3 .d3-entry + .d3-entry {
+      padding-inline: clamp(1.5rem, 1rem + 2vw, 3.5rem) 0;
+      border-left: 1px solid var(--border-strong);
+    }
+
+    /* Mới mở một công cụ: câu hỏi bên trái, lời dẫn và lối vào bên phải, để hàng không trống nửa bên phải */
+    .d3 .d3-entry:only-child {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      align-items: start;
+      column-gap: 3rem;
+      padding-inline: 0;
+    }
+
+    .d3 .d3-entry:only-child > .d3-entry-q {
+      grid-row: 2 / span 2;
+    }
+
+    .d3 .d3-entry:only-child > .d3-entry-line {
+      grid-area: 2 / 2;
+      padding-top: 0.4rem;
+    }
+
+    .d3 .d3-entry:only-child > .d3-duo-open {
+      grid-area: 3 / 2;
+      margin-top: 0;
+      padding-top: 0.5rem;
+    }
+  }
+
+  /* ---------- Trang danh mục: mỗi công cụ một hàng, bên phải là ba dòng so sánh ---------- */
+  .d3 .d3-tools-list {
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .d3 .d3-tools-item {
+    display: grid;
+    gap: 1.75rem 3rem;
+    padding-block: clamp(2rem, 1.4rem + 2.4vw, 3.5rem);
+    border-bottom: 1px solid var(--border-strong);
+  }
+
+  .d3 .d3-tools-q {
+    margin-block: 0.75rem 1rem;
+  }
+
+  .d3 .d3-tools-item .d2-hero-actions {
+    margin-top: 1.5rem;
+  }
+
+  .d3 .d3-tools-facts > div {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 1rem;
+    padding-block: 0.85rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .d3 .d3-tools-facts > div:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .d3 .d3-tools-facts dt {
+    font-size: 0.875rem;
+    color: var(--fg-muted);
+  }
+
+  .d3 .d3-tools-facts dd {
+    line-height: 1.5;
+  }
+
+  @media (min-width: 56rem) {
+    .d3 .d3-tools-item {
+      grid-template-columns: 1.15fr 1fr;
+      align-items: start;
+    }
+  }
+
+  /* ---------- Trang một công cụ ---------- */
+  .d3 .d3-tool-back {
+    color: var(--d2-teal-ink);
+  }
+
+  .d3 .d3-tool-back:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .d3 .d3-tool-wrap {
+    padding-block: clamp(2rem, 1.4rem + 2.4vw, 3.5rem) var(--d2-section);
+  }
+
+  .d3 .d3-tool {
+    max-width: 62rem;
+  }
+
+  .d3 .d3-tool-hint {
+    max-width: 46rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--fg-muted);
+  }
+
+  .d3 .d3-tool-error {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--danger);
+  }
+
+  /* Thông báo: hai đường kẻ trên dưới, không hộp và không vạch màu ở mép */
+  .d3 .d3-tool-notice {
+    display: grid;
+    gap: 0.25rem;
+    max-width: 46rem;
+    margin-top: 1rem;
+    padding-block: 0.9rem;
+    border-block: 1px solid var(--border-strong);
+    line-height: 1.5;
+  }
+
+  .d3 .d3-tool-notice span {
+    color: var(--fg-muted);
+  }
+
+  /* ---------- Ô nhập liệu (cùng dáng với ô của form liên hệ) ---------- */
+  .d3 .d3-tool-input {
+    display: block;
+    width: 100%;
+    padding: 0.85rem 1.1rem;
+    border: 0;
+    border-radius: var(--d2-r-card);
+    background: var(--d2-white);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+    font-size: 1.0625rem;
+    color: var(--fg);
+  }
+
+  .d3 textarea.d3-tool-input {
+    resize: vertical;
+    line-height: 1.5;
+  }
+
+  .d3 .d3-tool-input::placeholder {
+    color: var(--fg-muted);
+  }
+
+  .d3 .d3-tool-input:hover {
+    box-shadow: inset 0 0 0 1.5px var(--d2-ink);
+  }
+
+  .d3 .d3-tool-input:focus-visible {
+    outline: 2px solid var(--d2-teal);
+    outline-offset: 2px;
+    box-shadow: inset 0 0 0 1.5px var(--d2-ink);
+  }
+
+  .d3 .d3-tool-input[aria-invalid="true"] {
+    box-shadow: inset 0 0 0 1.5px var(--danger);
+  }
+
+  .d3 .d3-tool-field label {
+    display: block;
+    margin-bottom: 0.45rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .d3 .d3-tool-field :is(.d3-tool-hint, .d3-tool-error) {
+    margin-top: 0.4rem;
+  }
+
+  .d3 .d3-tool .d3-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  /* ---------- Kiểm tra website: ô nhập địa chỉ ---------- */
+  .d3 .d3-tool-run-label {
+    display: block;
+    margin-bottom: 0.6rem;
+    font-weight: 600;
+  }
+
+  .d3 .d3-tool-run-row {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .d3 .d3-tool-run > .d3-tool-hint {
+    margin-top: 0.75rem;
+  }
+
+  @media (min-width: 40rem) {
+    .d3 .d3-tool-run-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+    }
+  }
+
+  /* ---------- Bảng hỏi: mỗi phần một hàng, tên phần bên trái ---------- */
+  .d3 .d3-tool-part {
+    display: grid;
+    gap: 1.5rem 3rem;
+    padding-block: clamp(2rem, 1.5rem + 2vw, 3.25rem);
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .d3 .d3-tool-part-title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    font-family: var(--d2-font-display);
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.018em;
+  }
+
+  .d3 .d3-tool-part-title span,
+  .d3 .d3-tool-question-no {
+    font-size: 0.875rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--fg-muted);
+  }
+
+  .d3 .d3-tool-part-body {
+    display: grid;
+    gap: 2rem;
+    min-width: 0;
+  }
+
+  @media (min-width: 56rem) {
+    .d3 .d3-tool-part {
+      grid-template-columns: 14rem minmax(0, 1fr);
+    }
+  }
+
+  .d3 :is(.d3-tool-question, .d3-tool-task) {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .d3 .d3-tool-question legend,
+  .d3 .d3-tool-question-title {
+    margin-bottom: 0.8rem;
+    padding: 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .d3 .d3-tool-question-title {
+    margin-bottom: 0;
+  }
+
+  /* Câu hỏi dạng ô nhập đứng ngang hàng với câu hỏi lựa chọn: cùng cỡ chữ */
+  .d3 .d3-tool-part-body > .d3-tool-field > label {
+    margin-bottom: 0.8rem;
+    font-size: 1.0625rem;
+    line-height: 1.4;
+  }
+
+  .d3 .d3-tool-question-no {
+    margin-right: 0.6rem;
+  }
+
+  .d3 .d3-tool-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .d3 .d3-tool-choice {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .d3 .d3-tool-choice input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    cursor: pointer;
+    opacity: 0;
+  }
+
+  .d3 .d3-tool-choice span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.1rem;
+    border-radius: 999px;
+    background: var(--d2-white);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+    line-height: 1.3;
+  }
+
+  .d3 .d3-tool-choice:hover span {
+    box-shadow: inset 0 0 0 1.5px var(--d2-ink);
+  }
+
+  .d3 .d3-tool-choice input:checked + span {
+    background: var(--d2-aqua);
+    box-shadow: inset 0 0 0 1.5px var(--d2-teal-ink);
+    color: var(--d2-ink);
+  }
+
+  .d3 .d3-tool-choice input:focus-visible + span {
+    outline: 2px solid var(--d2-teal);
+    outline-offset: 2px;
+  }
+
+  .d3 .d3-tool-task legend {
+    width: 100%;
+    margin-bottom: 1rem;
+    padding: 1.25rem 0 0;
+    border-top: 1px solid var(--border);
+    font-weight: 600;
+  }
+
+  .d3 .d3-tool-task-grid {
+    display: grid;
+    gap: 1rem 1.25rem;
+  }
+
+  @media (min-width: 40rem) {
+    .d3 .d3-tool-task-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .d3 .d3-tool-task-grid > :is(:first-child, :last-child) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .d3 .d3-tool-link {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    min-height: 2.75rem;
+    font-weight: 600;
+    color: var(--d2-teal-ink);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+
+  .d3 .d3-tool-submit {
+    display: grid;
+    justify-items: start;
+    gap: 1rem;
+    padding-top: clamp(1.5rem, 1.2rem + 1vw, 2.25rem);
+    border-top: 1px solid var(--border-strong);
+  }
+
+  /* ---------- Kết quả ---------- */
+  .d3 .d3-tool-result {
+    display: grid;
+    gap: clamp(1.75rem, 1.3rem + 1.8vw, 2.75rem);
+  }
+
+  .d3 .d3-tool-run + .d3-tool-result {
+    margin-top: clamp(2.5rem, 1.8rem + 2.6vw, 4rem);
+    padding-top: clamp(2rem, 1.5rem + 2vw, 3rem);
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .d3 .d3-tool-result > .d3-tool-notice {
+    margin-top: 0;
+  }
+
+  .d3 .d3-tool-meta > div {
+    display: grid;
+    gap: 0.15rem;
+    margin-top: 0.9rem;
+  }
+
+  .d3 .d3-tool-meta dt {
+    font-size: 0.875rem;
+    color: var(--fg-muted);
+  }
+
+  .d3 .d3-tool-url {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .d3 .d3-tool-result-head > .d3-tool-hint {
+    margin-top: 0.6rem;
+  }
+
+  .d3 .d3-tool-figures {
+    display: grid;
+    gap: 2rem 3rem;
+  }
+
+  .d3 .d3-tool-figure {
+    display: grid;
+    align-content: start;
+    gap: 0.6rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .d3 .d3-tool-figure-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--fg-muted);
+  }
+
+  .d3 .d3-tool-score {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.6rem;
+    font-family: var(--d2-font-display);
+  }
+
+  .d3 .d3-tool-score strong {
+    font-size: clamp(3.5rem, 2.2rem + 5.4vw, 6.25rem);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+
+  .d3 .d3-tool-score span {
+    font-size: 1.125rem;
+    color: var(--fg-muted);
+  }
+
+  @media (min-width: 56rem) {
+    .d3 .d3-tool-figures {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .d3 .d3-tool-groups > div {
+    display: grid;
+    gap: 0.35rem 1.5rem;
+    padding-block: 0.8rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .d3 .d3-tool-figure .d3-tool-groups > div:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .d3 .d3-tool-groups dt {
+    font-weight: 600;
+  }
+
+  .d3 .d3-tool-groups dd {
+    display: grid;
+    grid-template-columns: minmax(2.5rem, auto) minmax(0, 1fr);
+    align-items: center;
+    gap: 0.25rem 0.9rem;
+  }
+
+  .d3 .d3-tool-group-score {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+
+  .d3 .d3-tool-groups dd .d3-tool-hint {
+    grid-column: 1 / -1;
+  }
+
+  /* Thanh điểm của nhóm: nét mảnh, phần đạt tô teal */
+  .d3 .d3-tool-bar {
+    position: relative;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--border);
+  }
+
+  .d3 .d3-tool-bar::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--d2-teal);
+    transform: scaleX(calc(var(--v, 0) / 100));
+    transform-origin: left;
+  }
+
+  @media (min-width: 40rem) {
+    .d3 .d3-tool-block > .d3-tool-groups > div {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+      align-items: center;
+    }
+  }
+
+  .d3 .d3-tool-block-title {
+    margin-bottom: 1rem;
+    font-family: var(--d2-font-display);
+    font-size: clamp(1.3rem, 1.1rem + 0.6vw, 1.55rem);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.018em;
+  }
+
+  .d3 .d3-tool-tip-name {
+    margin-bottom: 0.4rem;
+    font-weight: 600;
+  }
+
+  /* Phát hiện: danh sách đánh số, mỗi dòng "vì sao / cách xử lý / bằng chứng" */
+  .d3 .d3-tool-findings {
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .d3 .d3-tool-finding {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    gap: 0.75rem;
+    padding-block: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .d3 .d3-tool-finding-no {
+    font-family: var(--d2-font-display);
+    font-variant-numeric: tabular-nums;
+    color: var(--fg-muted);
+  }
+
+  .d3 .d3-tool-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--fg-muted);
+  }
+
+  .d3 .d3-tool-tags span:first-child {
+    color: var(--fg);
+  }
+
+  .d3 .d3-tool-finding:is([data-level="blocker"], [data-level="error"]) .d3-tool-tags span:first-child {
+    color: var(--danger);
+  }
+
+  .d3 .d3-tool-finding-name {
+    margin-block: 0.35rem 0.75rem;
+    font-family: var(--d2-font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+  }
+
+  .d3 .d3-tool-finding-body > div {
+    display: grid;
+    gap: 0.15rem 1.5rem;
+    padding-block: 0.45rem;
+  }
+
+  .d3 .d3-tool-finding-body dt {
+    font-size: 0.875rem;
+    color: var(--fg-muted);
+  }
+
+  .d3 .d3-tool-finding-body dd {
+    line-height: 1.55;
+  }
+
+  .d3 .d3-tool-evidence {
+    font-size: 0.9375rem;
+    overflow-wrap: anywhere;
+  }
+
+  .d3 .d3-tool-evidence ul {
+    margin-top: 0.25rem;
+    padding-left: 1.1rem;
+    list-style: disc;
+  }
+
+  @media (min-width: 48rem) {
+    .d3 .d3-tool-finding-body > div {
+      grid-template-columns: 9.5rem minmax(0, 1fr);
+    }
+  }
+
+  .d3 .d3-tool-more {
+    padding-block: 0.9rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .d3 .d3-tool-more summary {
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .d3 .d3-tool-more[open] summary {
+    margin-bottom: 0.9rem;
+  }
+
+  .d3 .d3-tool-plain {
+    display: grid;
+    gap: 0.5rem;
+    max-width: 46rem;
+    line-height: 1.55;
+    color: var(--fg-muted);
+  }
+
+  .d3 .d3-tool-scope {
+    max-width: 46rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--fg-muted);
+  }
+
+  .d3 .d3-tool-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  /* ---------- Yêu cầu đặt lịch ---------- */
+  .d3 .d3-tool-book {
+    padding-top: clamp(1.5rem, 1.2rem + 1.4vw, 2.5rem);
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .d3 .d3-tool-fields {
+    position: relative;
+    display: grid;
+    gap: 1.25rem 1.5rem;
+    margin-block: 1.75rem 0.5rem;
+  }
+
+  .d3 .d3-tool-book .d3-tool-actions {
+    margin-top: 1.5rem;
+  }
+
+  @media (min-width: 48rem) {
+    .d3 .d3-tool-fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .d3 .d3-tool-field-wide {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* ---------- Chính sách bảo mật: cột chữ hẹp, mỗi mục một đường kẻ ---------- */
+  .d3 .d3-policy {
+    max-width: 46rem;
+    padding-bottom: var(--d2-section);
+  }
+
+  .d3 .d3-policy section {
+    display: grid;
+    gap: 0.9rem;
+    padding-block: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
+    border-top: 1px solid var(--border-strong);
+    line-height: 1.6;
+  }
+
+  .d3 .d3-policy ul {
+    display: grid;
+    gap: 0.6rem;
+    padding-left: 1.1rem;
+    list-style: disc;
+  }
+
+  .d3 .d3-policy li strong {
+    font-weight: 600;
+  }
+
+  .d3 .d3-policy a {
+    color: var(--d2-teal-ink);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .d3 .d3-tool-input,
+    .d3 .d3-tool-choice span {
+      transition:
+        background-color 0.25s var(--d2-ease),
+        box-shadow 0.25s var(--d2-ease);
+    }
+
+    .d3 .d3-tool-bar::after {
+      transition: transform 0.6s var(--kit-ease-out);
+    }
+  }
+}
+
+/* ---------- In hoặc lưu PDF: chỉ còn tiêu đề trang và kết quả ---------- */
+@media print {
+  [data-site="main"] :is(.d2-top, .d2-footer, .d2-skip),
+  .d3 [data-tool-noprint],
+  .d3 .d3-tool-back {
+    display: none !important;
+  }
+
+  .d3 .d3-tool-wrap {
+    padding-block: 1rem 0;
+  }
+
+  .d3 :is(.d3-tool-finding, .d3-tool-figure, .d3-tool-groups > div) {
+    break-inside: avoid;
+  }
+}

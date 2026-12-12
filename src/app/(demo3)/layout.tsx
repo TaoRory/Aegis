@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { d2Sans } from "@/components/demo2/fonts";
+import { Analytics } from "@/components/demo3/Analytics";
 import { D3Intro } from "@/components/demo3/D3Intro";
 import { RouteTick } from "@/components/demo3/RouteTick";
 import { ThemeGuard } from "@/components/layout/ThemeGuard";
@@ -20,6 +21,7 @@ import "@/styles/demo3/about.css";
 import "@/styles/demo3/contact.css";
 import "@/styles/demo3/partners.css";
 import "@/styles/demo3/products.css";
+import "@/styles/demo3/tools.css";
 
 /**
  * Website chính của Aegis (bản 2.0: web app / phần mềm làm riêng và marketing thuê ngoài), tiếng Việt ở gốc, tiếng Anh ở /en.
@@ -37,6 +39,8 @@ export default function MainLayout({ children }: Readonly<{ children: ReactNode 
       {/* Kích hoạt hiệu ứng chuyển trang mỗi lần đổi đường dẫn (xem RouteTick) */}
       <RouteTick />
       {children}
+      {/* Mã đo lường: chỉ nạp khi có NEXT_PUBLIC_GA_ID (xem Analytics.tsx) */}
+      <Analytics />
     </div>
   );
 }

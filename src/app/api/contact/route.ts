@@ -2,68 +2,40 @@ import { createHash } from "node:crypto";
 
 import { after } from "next/server";
 
-import { normalizeContact, validateContact, type ContactResponse } from "@/lib/contact/schema";
+import { normalizeContact, validateContact, type ContactErrors, type ContactResponse } from "@/lib/contact/schema";
 import { deliverLead, isLeadDeliveryConfigured } from "@/lib/leads/deliver";
-import { leadId, leadSource, legacyTimeline, legacyToLead } from "@/lib/leads/schema";
+import { leadId, leadSource, legacyTimeline, legacyToLead, type Lead } from "@/lib/leads/schema";
 import { rateLimit } from "@/lib/rate-limit";
+import { clientIp, isSameOrigin, readJsonObject } from "@/lib/request-guards";
+import { normalizeBooking, toolToLead, validateBooking, type BookingErrors } from "@/lib/tools/booking";
 
 const MAX_BODY_BYTES = 16_000;
 /** Người thật cần ít nhất vài giây để điền form */
 const MIN_FILL_MS = 3_000;
 const MAX_FILL_MS = 24 * 60 * 60 * 1000;
 
-function reply(body: ContactResponse, status: number) {
+type Failure = Extract<ContactResponse, { ok: false }>;
+
+function reply(body: { ok: true } | (Omit<Failure, "errors"> & { errors?: ContactErrors | BookingErrors }), status: number) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-function clientIp(request: Request) {
-  return (
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
-    "unknown"
-  );
-}
-
-/** Chỉ nhận yêu cầu từ chính website (khi trình duyệt gửi kèm Origin) */
-function isSameOrigin(request: Request) {
-  const origin = request.headers.get("origin");
-  if (!origin) return true;
-  const host =
-    request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? new URL(request.url).host;
-  try {
-    return new URL(origin).host === host;
-  } catch {
-    return false;
-  }
-}
-
+/**
+ * MỘT cổng cho mọi form để lại thông tin của website:
+ * - form nhận tư vấn từng bước (mặc định);
+ * - `kind: "tool"`: yêu cầu đặt lịch sau khi dùng một công cụ miễn phí (src/lib/tools/booking.ts).
+ * Cả hai dùng chung chống spam, giới hạn tần suất và quy tắc gửi (không báo thành công giả).
+ */
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) {
     return reply({ ok: false, code: "BAD_REQUEST" }, 403);
   }
 
-  if (!request.headers.get("content-type")?.includes("application/json")) {
-    return reply({ ok: false, code: "BAD_REQUEST" }, 415);
+  const read = await readJsonObject(request, MAX_BODY_BYTES);
+  if (!read.ok) {
+    return reply({ ok: false, code: "BAD_REQUEST" }, read.status);
   }
-
-  const declared = Number(request.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
-    return reply({ ok: false, code: "BAD_REQUEST" }, 413);
-  }
-
-  const raw = await request.text();
-  if (raw.length > MAX_BODY_BYTES) {
-    return reply({ ok: false, code: "BAD_REQUEST" }, 413);
-  }
-
-  let body: Record<string, unknown>;
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
-    body = parsed as Record<string, unknown>;
-  } catch {
-    return reply({ ok: false, code: "BAD_REQUEST" }, 400);
-  }
+  const body = read.body;
 
   // Chống spam: trường ẩn phải rỗng, thời gian điền form phải hợp lý
   // Thời gian điền do trình duyệt tự đo bằng đồng hồ đơn điệu (không phụ thuộc đồng hồ máy khách bị lệch)
@@ -78,8 +50,24 @@ export async function POST(request: Request) {
 
   // Ngôn ngữ chỉ dùng cho chữ của thông báo lỗi; dữ liệu và email gửi cho Aegis vẫn theo bản tiếng Việt
   const lang = body.lang === "en" ? "en" : "vi";
-  const input = normalizeContact(body);
-  const errors = validateContact(input, lang);
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  const meta = { id: leadId(body.id), lang, source: leadSource(request.headers.get("referer"), host) } as const;
+
+  let errors: ContactErrors | BookingErrors;
+  let contact: string;
+  let build: () => { lead: Lead; subjectTail?: string };
+  if (body.kind === "tool") {
+    const booking = normalizeBooking(body);
+    errors = validateBooking(booking, lang);
+    contact = booking.contact;
+    build = () => ({ lead: toolToLead(booking, meta), subjectTail: "Đặt lịch tư vấn" });
+  } else {
+    const input = normalizeContact(body);
+    errors = validateContact(input, lang);
+    contact = input.contact;
+    build = () => ({ lead: legacyToLead(input, meta), subjectTail: legacyTimeline(input) });
+  }
+
   if (Object.keys(errors).length > 0) {
     return reply({ ok: false, code: "VALIDATION", errors }, 422);
   }
@@ -89,15 +77,14 @@ export async function POST(request: Request) {
   }
 
   // Cùng một liên hệ gửi dồn dập từ nhiều địa chỉ IP: giới hạn theo dấu băm của liên hệ (không lưu nội dung liên hệ)
-  const contactKey = createHash("sha256").update(input.contact.toLowerCase()).digest("hex").slice(0, 32);
+  const contactKey = createHash("sha256").update(contact.toLowerCase()).digest("hex").slice(0, 32);
   if (!(await rateLimit(`contact-to:${contactKey}`, 5, 60 * 60 * 1000))) {
     return reply({ ok: false, code: "RATE_LIMITED" }, 429);
   }
 
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  const lead = legacyToLead(input, { id: leadId(body.id), lang, source: leadSource(request.headers.get("referer"), host) });
+  const { lead, subjectTail } = build();
   // Nơi nhận phụ được gửi sau khi đã trả lời khách (after), khách không phải chờ
-  const result = await deliverLead(lead, after, { subjectTail: legacyTimeline(input) });
+  const result = await deliverLead(lead, after, { subjectTail });
   if (!result.ok) {
     return reply({ ok: false, code: result.code }, result.code === "NOT_CONFIGURED" ? 503 : 502);
   }
