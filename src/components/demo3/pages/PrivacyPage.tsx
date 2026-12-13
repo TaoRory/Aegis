@@ -1,6 +1,7 @@
 import { siteHref, type SiteLang } from "@/content/main/routes";
 import { isLive, mainChrome } from "@/content/main/shell";
 import { privacyCopy, type PolicyWhen } from "@/content/main/tools/privacy";
+import { planProvider } from "@/lib/tools/plan-ai";
 import { isReportConfigured } from "@/lib/tools/report-store";
 
 import { isAnalyticsOn } from "../Analytics";
@@ -14,7 +15,16 @@ import { SplitReveal } from "../fx/SplitReveal";
  */
 export function PrivacyPage({ lang }: { lang: SiteLang }) {
   const copy = privacyCopy[lang];
-  const on: Record<PolicyWhen, boolean> = { toolSeo: isLive("toolSeo"), toolTech: isLive("toolTech"), toolCost: isLive("toolCost"), toolPlan: isLive("toolPlan"), report: isReportConfigured(), analytics: isAnalyticsOn };
+  const plan = isLive("toolPlan") ? planProvider() : null;
+  const on: Record<PolicyWhen, boolean> = {
+    toolSeo: isLive("toolSeo"),
+    toolTech: isLive("toolTech"),
+    toolCost: isLive("toolCost"),
+    toolPlanOpenai: plan === "openai",
+    toolPlanGateway: plan === "gateway",
+    report: isReportConfigured(),
+    analytics: isAnalyticsOn,
+  };
 
   return (
     <D3Shell chrome={mainChrome(lang, "privacy")}>

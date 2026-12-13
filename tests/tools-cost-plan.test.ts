@@ -305,7 +305,7 @@ describe("chính sách bảo mật: nói đúng cách công cụ xử lý dữ l
   it("có mục cho từng công cụ mới và cho báo cáo gửi qua email, ở cả hai ngôn ngữ", () => {
     for (const lang of ["vi", "en"] as const) {
       const whens = privacyCopy[lang].sections.flatMap((section) => section.items ?? []).map((item) => item.when);
-      for (const when of ["toolCost", "toolPlan", "report"] as const) expect(whens, `${lang} ${when}`).toContain(when);
+      for (const when of ["toolCost", "toolPlanOpenai", "toolPlanGateway", "report"] as const) expect(whens, `${lang} ${when}`).toContain(when);
     }
   });
 

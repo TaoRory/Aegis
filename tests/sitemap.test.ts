@@ -9,6 +9,7 @@ describe("sitemap website chính", () => {
     vi.stubEnv("SEO_TOOL_TOKEN", "");
     // "Kế hoạch Marketing" chỉ mở khi có khoá AI và kho đếm chung
     vi.stubEnv("AI_GATEWAY_API_KEY", "");
+    vi.stubEnv("OPENAI_API_KEY", "");
     vi.resetModules();
     const { default: sitemap } = await import("@/app/sitemap");
     const entries = sitemap();

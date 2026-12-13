@@ -8,7 +8,7 @@ import { siteAlt, siteHref, type RouteKey, type SiteLang } from "./routes";
  * để bản xem trước không có liên kết chết. Dựng xong trang nào thì thêm khoá của trang đó vào đây.
  * Công cụ miễn phí (phễu 2026-12-12): "tools" là trang danh mục, mỗi công cụ một khoá ("toolSeo", "toolTech"…), mở lần lượt.
  * "toolSeo" tự bật khi máy chủ có SEO_TOOL_URL + SEO_TOOL_TOKEN (cổng kiểm tra trên VPS): thiếu thì trang ẩn, không hiện bản rỗng.
- * "toolPlan" tự bật khi máy chủ có AI_GATEWAY_API_KEY + UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN: thiếu thì trang ẩn.
+ * "toolPlan" tự bật khi máy chủ có (OPENAI_API_KEY hoặc AI_GATEWAY_API_KEY) + UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN: thiếu thì trang ẩn.
  * Trang báo cáo gửi qua email ("report") KHÔNG nằm ở đây: đó là trang riêng của từng khách, mang noindex và không vào sitemap.
  * Kho workflow n8n ("n8n") đã gác ngày 2026-12-12.
  * Chủ dự án (2026-12-05): tạm ẨN Đào tạo AI vì chưa có sản phẩm; đưa "Web app · tài sản số" và Marketing lên trước.
@@ -16,8 +16,8 @@ import { siteAlt, siteHref, type RouteKey, type SiteLang } from "./routes";
  */
 const SEO_TOOL_READY = Boolean(process.env.SEO_TOOL_URL && process.env.SEO_TOOL_TOKEN);
 
-/** Kế hoạch Marketing do AI soạn: cần khoá AI Gateway và kho đếm chung (trần số lượt mỗi ngày cho cả website) */
-const PLAN_TOOL_READY = Boolean(process.env.AI_GATEWAY_API_KEY && process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
+/** Kế hoạch Marketing do AI soạn: cần khoá OpenAI hoặc khoá AI Gateway, và kho đếm chung (trần số lượt mỗi ngày cho cả website) */
+const PLAN_TOOL_READY = Boolean((process.env.OPENAI_API_KEY || process.env.AI_GATEWAY_API_KEY) && process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
 
 export const SITE_LIVE: readonly RouteKey[] = [
   "home",

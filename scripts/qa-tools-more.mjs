@@ -6,7 +6,7 @@
 //   phần máy chủ của hai cổng (gọi model, kiểm đầu ra, lưu, gửi) do tests/tools-server.test.ts kiểm bằng model và dịch vụ giả;
 // - cổng thật chỉ được gọi với dữ liệu sai, bị từ chối trước bước gọi AI hoặc gửi email.
 //
-// "Kế hoạch Marketing" chỉ mở khi bản build có AI_GATEWAY_API_KEY + kho Upstash; nút "Gửi báo cáo qua email" chỉ có khi thêm
+// "Kế hoạch Marketing" chỉ mở khi bản build có khoá AI (OPENAI_API_KEY hoặc AI_GATEWAY_API_KEY) + kho Upstash; nút "Gửi báo cáo qua email" chỉ có khi thêm
 // RESEND_API_KEY + CONTACT_FROM_EMAIL. Thử trên máy với kho giả lập:
 //   node scripts/mock-upstash.mjs 3313
 //   UPSTASH_REDIS_REST_URL=http://localhost:3313 UPSTASH_REDIS_REST_TOKEN=khoa-kho-tren-may AI_GATEWAY_API_KEY=khoa-thu

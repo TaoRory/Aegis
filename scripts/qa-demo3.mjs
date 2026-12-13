@@ -28,11 +28,11 @@ const SEO_PAGES = { vi: "/cong-cu/kiem-tra-website", en: "/en/free-tools/seo-aud
 const seoLive = (await fetch(baseUrl + SEO_PAGES.vi, { redirect: "manual" })).status === 200;
 if (seoLive) for (const lang of ["vi", "en"]) SITE[lang].toolSeo = SEO_PAGES[lang];
 console.log(`Công cụ "Kiểm tra website": ${seoLive ? "đang mở" : "đang ẩn (bản build không có SEO_TOOL_URL / SEO_TOOL_TOKEN)"}`);
-// "Kế hoạch Marketing" chỉ mở khi bản build có AI_GATEWAY_API_KEY + kho đếm chung Upstash
+// "Kế hoạch Marketing" chỉ mở khi bản build có khoá AI (OPENAI_API_KEY hoặc AI_GATEWAY_API_KEY) + kho đếm chung Upstash
 const PLAN_PAGES = { vi: "/cong-cu/ke-hoach-marketing", en: "/en/free-tools/marketing-growth" };
 const planLive = (await fetch(baseUrl + PLAN_PAGES.vi, { redirect: "manual" })).status === 200;
 if (planLive) for (const lang of ["vi", "en"]) SITE[lang].toolPlan = PLAN_PAGES[lang];
-console.log(`Công cụ "Kế hoạch Marketing": ${planLive ? "đang mở" : "đang ẩn (bản build không có AI_GATEWAY_API_KEY / Upstash)"}`);
+console.log(`Công cụ "Kế hoạch Marketing": ${planLive ? "đang mở" : "đang ẩn (bản build không có khoá AI / Upstash)"}`);
 // /bao-cao và /en/report không có trang danh sách: chỉ có trang riêng /bao-cao/<mã>
 const HIDDEN = ["/dao-tao-ai", "/en/ai-training", "/tu-dong-hoa", "/en/automation", "/seminar", "/cong-cu/n8n", "/bao-cao", "/en/report", ...(seoLive ? [] : Object.values(SEO_PAGES)), ...(planLive ? [] : Object.values(PLAN_PAGES))];
 const H1 = { vi: /Kiến tạo tài sản số\.\s*Xây dựng giá trị bền vững\./, en: /Building digital assets\.\s*Creating lasting value\./ };

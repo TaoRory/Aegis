@@ -84,6 +84,7 @@ beforeEach(() => {
   vi.stubEnv("UPSTASH_REDIS_REST_URL", UPSTASH);
   vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "khoa-kho-thu");
   vi.stubEnv("AI_GATEWAY_API_KEY", "khoa-ai-thu");
+  vi.stubEnv("OPENAI_API_KEY", "");
   vi.stubEnv("RESEND_API_KEY", "khoa-thu");
   vi.stubEnv("CONTACT_FROM_EMAIL", "Aegis <bao-cao@example.test>");
   vi.stubEnv("PLAN_MODEL", "");
@@ -121,6 +122,24 @@ describe("cổng /api/tools/plan", () => {
     expect(call.instructions).toContain("Vietnamese");
     expect(call.prompt).toContain("<business>");
     expect(call.prompt).toContain("Lớp Học Mẫu");
+  });
+
+  it("có OPENAI_API_KEY thì gọi thẳng OpenAI (model mặc định của OpenAI, không lưu bản trả lời), kể cả khi không có khoá AI Gateway", async () => {
+    vi.stubEnv("AI_GATEWAY_API_KEY", "");
+    vi.stubEnv("OPENAI_API_KEY", "khoa-openai-thu");
+    fakeServices();
+    generateText.mockResolvedValue({ output: plan() });
+    const response = await (await planRoute())(post("/api/tools/plan", planBody()));
+    expect((await response.json()).ok).toBe(true);
+    const call = generateText.mock.calls[0][0] as { model: { provider: string; modelId: string }; providerOptions: { openai: { store: boolean } } };
+    expect(call.model.provider).toMatch(/^openai/);
+    expect(call.model.modelId).toBe("gpt-6.2-sol");
+    expect(call.providerOptions.openai.store).toBe(false);
+
+    vi.stubEnv("PLAN_MODEL", "gpt-6.1-terra");
+    generateText.mockClear();
+    await (await planRoute())(post("/api/tools/plan", planBody()));
+    expect((generateText.mock.calls[0][0] as { model: { modelId: string } }).model.modelId).toBe("gpt-6.1-terra");
   });
 
   it("kế hoạch có số liệu bị loại: soạn lại một lần kèm lý do, vẫn trượt thì báo AI_REJECTED chứ không trả kế hoạch", async () => {

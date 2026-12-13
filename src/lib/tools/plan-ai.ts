@@ -1,6 +1,7 @@
 import "server-only";
 
-import { generateText, jsonSchema, Output, type JSONSchema7 } from "ai";
+import { createOpenAI } from "@ai-sdk/openai";
+import { generateText, jsonSchema, Output, type JSONSchema7, type LanguageModel } from "ai";
 
 import type { SiteLang } from "@/content/main/routes";
 import { planCopy } from "@/content/main/tools/marketing";
@@ -10,9 +11,11 @@ import { PLAN_JSON_SCHEMA, planViolations, readPlan, type MarketingPlan, type Pl
 /**
  * Phần gọi AI của công cụ "Kế hoạch Marketing 30 ngày". Chỉ chạy trên máy chủ.
  *
- * Model đi qua Vercel AI Gateway (AI SDK, chuỗi "nhà-cung-cấp/model"). Biến môi trường (đặt trên Vercel, KHÔNG đưa vào repo):
- *   AI_GATEWAY_API_KEY   khoá của AI Gateway. BÍ MẬT.
- *   PLAN_MODEL           (tuỳ chọn) mã model lấy từ danh sách của AI Gateway; bỏ trống dùng PLAN_DEFAULT_MODEL
+ * Hai đường gọi model (AI SDK). Biến môi trường (đặt trên Vercel, KHÔNG đưa vào repo):
+ *   OPENAI_API_KEY       khoá API của OpenAI. Có khoá này thì gọi thẳng OpenAI (ưu tiên). BÍ MẬT.
+ *   AI_GATEWAY_API_KEY   khoá của Vercel AI Gateway, dùng khi không có OPENAI_API_KEY. BÍ MẬT.
+ *   PLAN_MODEL           (tuỳ chọn) mã model: với OpenAI là mã của OpenAI (ví dụ "gpt-6.2-sol"), với AI Gateway là chuỗi
+ *                        "nhà-cung-cấp/model". Bỏ trống dùng mặc định của đường đang chạy (PLAN_DEFAULT_MODELS).
  *   PLAN_DAILY_LIMIT     (tuỳ chọn) trần số kế hoạch mỗi ngày của cả website; bỏ trống dùng PLAN_DEFAULT_DAILY_LIMIT
  * Công cụ cần thêm kho đếm chung (UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN) để giữ trần số lượt. Thiếu khoá AI hoặc
  * thiếu kho đếm: trang công cụ ẩn (PLAN_TOOL_READY ở src/content/main/shell.ts) và cổng trả NOT_CONFIGURED.
@@ -23,15 +26,32 @@ import { PLAN_JSON_SCHEMA, planViolations, readPlan, type MarketingPlan, type Pl
  * - bản không đạt được soạn lại một lần kèm lý do; vẫn không đạt thì báo lỗi, KHÔNG dựng kế hoạch thay.
  * Không ghi chữ khách nhập hay nội dung kế hoạch ra log.
  */
-export const PLAN_DEFAULT_MODEL = "anthropic/claude-sonnet-5.5";
+export const PLAN_DEFAULT_MODELS = { openai: "gpt-6.2-sol", gateway: "anthropic/claude-sonnet-5.5" } as const;
+export type PlanProvider = keyof typeof PLAN_DEFAULT_MODELS;
 export const PLAN_DEFAULT_DAILY_LIMIT = 60;
 
 const ATTEMPTS = 2;
 const ATTEMPT_TIMEOUT_MS = 50_000;
 
-export function isPlanToolConfigured() {
-  return Boolean(process.env.AI_GATEWAY_API_KEY && process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
+/** Đường gọi model đang dùng: OpenAI trực tiếp nếu có OPENAI_API_KEY, không thì AI Gateway, không có khoá nào thì null */
+export function planProvider(): PlanProvider | null {
+  if (process.env.OPENAI_API_KEY) return "openai";
+  if (process.env.AI_GATEWAY_API_KEY) return "gateway";
+  return null;
 }
+
+export function isPlanToolConfigured() {
+  return Boolean(planProvider() && process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
+}
+
+function planModel(provider: PlanProvider): LanguageModel {
+  const id = process.env.PLAN_MODEL || PLAN_DEFAULT_MODELS[provider];
+  // Chuỗi "nhà-cung-cấp/model" tự đi qua AI Gateway; OpenAI dùng khoá riêng của Aegis
+  return provider === "openai" ? createOpenAI({ apiKey: process.env.OPENAI_API_KEY })(id) : id;
+}
+
+/** OpenAI: không lưu bản trả lời phía OpenAI; suy luận mức thấp để kế hoạch không tốn token và không quá giờ */
+const OPENAI_OPTIONS = { openai: { store: false, reasoningEffort: "low" } } as const;
 
 /** Trần số kế hoạch mỗi ngày của cả website */
 export function planDailyLimit() {
@@ -111,7 +131,9 @@ export type DraftResult = { ok: true; plan: MarketingPlan } | { ok: false; code:
 
 /** Soạn kế hoạch. Tối đa hai lượt gọi model; chỉ trả kế hoạch đã qua `readPlan` và `planViolations`. */
 export async function draftPlan(input: PlanInput, lang: SiteLang): Promise<DraftResult> {
-  const model = process.env.PLAN_MODEL || PLAN_DEFAULT_MODEL;
+  const provider = planProvider();
+  if (!provider) return { ok: false, code: "AI_FAILED" };
+  const model = planModel(provider);
   let rejected: PlanViolation[] | "shape" | null = null;
 
   for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
@@ -125,10 +147,13 @@ export async function draftPlan(input: PlanInput, lang: SiteLang): Promise<Draft
         maxOutputTokens: 6_000,
         maxRetries: 1,
         timeout: ATTEMPT_TIMEOUT_MS,
+        ...(provider === "openai" ? { providerOptions: OPENAI_OPTIONS } : {}),
       });
       output = result.output;
     } catch (error) {
-      console.error(`[plan] lượt ${attempt}: model không trả được kế hoạch (${error instanceof Error ? error.name : "lỗi không rõ"})`);
+      // Chỉ ghi tên lỗi và mã trạng thái HTTP (nếu có): không ghi chữ khách nhập, không ghi khoá
+      const status = error && typeof error === "object" && "statusCode" in error ? ` ${String(error.statusCode)}` : "";
+      console.error(`[plan] lượt ${attempt}: ${provider} không trả được kế hoạch (${error instanceof Error ? error.name : "lỗi không rõ"}${status})`);
       return { ok: false, code: "AI_FAILED" };
     }
 
