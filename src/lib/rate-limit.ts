@@ -62,3 +62,11 @@ export async function rateLimit(key: string, limit: number, windowMs: number): P
   if (count !== null) return count <= limit;
   return memoryLimit(key, limit, windowMs);
 }
+
+/**
+ * Đếm trên kho chung và KHÔNG lùi về đếm trong bộ nhớ: trả null khi kho chưa cấu hình hoặc lỗi, để nơi gọi tự chặn.
+ * Dùng cho trần số lượt của cả website (công cụ gọi AI tốn phí theo lượt): đếm lệch giữa các phiên bản máy chủ là không chấp nhận được.
+ */
+export async function sharedCount(key: string, windowMs: number): Promise<number | null> {
+  return upstashCount(`rl:${key}`, windowMs);
+}

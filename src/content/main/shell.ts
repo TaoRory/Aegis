@@ -8,13 +8,30 @@ import { siteAlt, siteHref, type RouteKey, type SiteLang } from "./routes";
  * để bản xem trước không có liên kết chết. Dựng xong trang nào thì thêm khoá của trang đó vào đây.
  * Công cụ miễn phí (phễu 2026-12-12): "tools" là trang danh mục, mỗi công cụ một khoá ("toolSeo", "toolTech"…), mở lần lượt.
  * "toolSeo" tự bật khi máy chủ có SEO_TOOL_URL + SEO_TOOL_TOKEN (cổng kiểm tra trên VPS): thiếu thì trang ẩn, không hiện bản rỗng.
+ * "toolPlan" tự bật khi máy chủ có AI_GATEWAY_API_KEY + UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN: thiếu thì trang ẩn.
+ * Trang báo cáo gửi qua email ("report") KHÔNG nằm ở đây: đó là trang riêng của từng khách, mang noindex và không vào sitemap.
  * Kho workflow n8n ("n8n") đã gác ngày 2026-12-12.
  * Chủ dự án (2026-12-05): tạm ẨN Đào tạo AI vì chưa có sản phẩm; đưa "Web app · tài sản số" và Marketing lên trước.
  * "training", "seminar", "automation" vì vậy chưa nằm trong danh sách; trang của chúng cũng chưa dựng.
  */
 const SEO_TOOL_READY = Boolean(process.env.SEO_TOOL_URL && process.env.SEO_TOOL_TOKEN);
 
-export const SITE_LIVE: readonly RouteKey[] = ["home", "webapp", "marketing", "about", "contact", "privacy", "tools", "toolTech", ...(SEO_TOOL_READY ? (["toolSeo"] as const) : [])];
+/** Kế hoạch Marketing do AI soạn: cần khoá AI Gateway và kho đếm chung (trần số lượt mỗi ngày cho cả website) */
+const PLAN_TOOL_READY = Boolean(process.env.AI_GATEWAY_API_KEY && process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
+
+export const SITE_LIVE: readonly RouteKey[] = [
+  "home",
+  "webapp",
+  "marketing",
+  "about",
+  "contact",
+  "privacy",
+  "tools",
+  ...(SEO_TOOL_READY ? (["toolSeo"] as const) : []),
+  "toolTech",
+  "toolCost",
+  ...(PLAN_TOOL_READY ? (["toolPlan"] as const) : []),
+];
 
 /** Trang `key` đã mở chưa (trang chưa mở thì route trả 404 và không có liên kết nào dẫn tới) */
 export const isLive = (key: RouteKey) => SITE_LIVE.includes(key);

@@ -15,14 +15,20 @@ const HUB = { vi: "/cong-cu", en: "/en/free-tools" };
 const HOME = { vi: "/", en: "/en" };
 const TECH = { vi: "/cong-cu/kiem-tra-cong-nghe", en: "/en/free-tools/technology-check" };
 const SEO = { vi: "/cong-cu/kiem-tra-website", en: "/en/free-tools/seo-audit" };
+const COST = { vi: "/cong-cu/chi-phi-doi-marketing", en: "/en/free-tools/team-cost" };
+const PLAN = { vi: "/cong-cu/ke-hoach-marketing", en: "/en/free-tools/marketing-growth" };
 const TEXT = {
   vi: { money: "750.000", noScore: "Chưa đủ dữ liệu", noTasks: "Chưa khai công việc", done: "Đã nhận yêu cầu.", clean: "Trang đạt các phép kiểm đã đo.", unreadable: "chưa đọc được trang", partial: "Kết quả một phần" },
   en: { money: "750,000", noScore: "not enough data", noTasks: "No repetitive tasks", done: "Request received.", clean: "The page passed every check", unreadable: "could not read this page", partial: "Partial result" },
 };
 
-export async function runToolsQa({ browser, baseUrl, check, seoLive }) {
+export async function runToolsQa({ browser, baseUrl, check, seoLive, planLive = false }) {
   const skipIntro = (ctx) => ctx.addInitScript(() => sessionStorage.setItem("aegis-d3-intro", "1"));
-  const expected = seoLive ? 2 : 1;
+  // Danh mục: Kiểm tra công nghệ và Chi phí đội Marketing luôn mở; Kiểm tra website và Kế hoạch Marketing mở theo cấu hình máy chủ.
+  // Trang chủ: ba lối (Website, Marketing, Công nghệ); lối Website ẩn khi công cụ của nó chưa mở.
+  const expected = 2 + (seoLive ? 1 : 0) + (planLive ? 1 : 0);
+  const expectedHome = seoLive ? 3 : 2;
+  let seoSample = null;
   const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   const post = (ctx, url, data, headers = {}) => ctx.request.post(baseUrl + url, { data, headers: { "Content-Type": "application/json", ...headers } });
 
@@ -43,7 +49,8 @@ export async function runToolsQa({ browser, baseUrl, check, seoLive }) {
         const shown = (sel) => [...document.querySelectorAll(sel)].filter((el) => el.getClientRects().length > 0);
         return { entries: shown("a.d3-entry").map((a) => a.getAttribute("href")), all: shown(".d3-entries-all a").map((a) => a.getAttribute("href")) };
       });
-      check(`[công cụ ${lang}] trang chủ có ${expected} lối vào công cụ và liên kết tới danh mục`, home.entries.length === expected && home.all[0] === HUB[lang], JSON.stringify(home));
+      const marketing = planLive ? PLAN[lang] : COST[lang];
+      check(`[công cụ ${lang}] trang chủ có ${expectedHome} lối vào công cụ (lối Marketing dẫn tới ${marketing}) và liên kết tới danh mục`, home.entries.length === expectedHome && home.entries.includes(marketing) && home.all[0] === HUB[lang], JSON.stringify(home));
     }
     await ctx.close();
   }
@@ -80,7 +87,7 @@ export async function runToolsQa({ browser, baseUrl, check, seoLive }) {
     check(`${tag} thiếu dữ liệu: không có điểm tổng, không có số giờ, nói rõ là chưa đủ dữ liệu`, (await page.locator(".d3-tool-score:visible").count()) === 0 && thin.toLowerCase().includes(t.noScore.toLowerCase()) && thin.includes(t.noTasks), thin.slice(0, 200));
 
     // Đủ dữ liệu: ví dụ của đề xuất (80 lần × 15 phút, tự động 60%, kiểm tra 2 giờ, 75.000 mỗi giờ) và mọi câu ở mức cao nhất
-    await page.locator(".d3-tool-result:visible > .d3-tool-actions button").nth(2).click(); // Sửa câu trả lời
+    await page.locator('.d3-tool-result:visible [data-tool-action="edit"]').click(); // Sửa câu trả lời
     await form.waitFor();
     for (let i = 0; i < count; i += 1) await questions.nth(i).locator("label.d3-tool-choice").nth(2).click();
     await form.locator('input[id$="-task-0-name"]').fill("Báo cáo bán hàng");
@@ -109,7 +116,7 @@ export async function runToolsQa({ browser, baseUrl, check, seoLive }) {
     check(`${tag} bản in: chỉ còn kết quả, không có header, footer và nút`, print.header === 0 && print.footer === 0 && print.actions === 0 && print.result === 1, JSON.stringify(print));
 
     // Đặt lịch: không bao giờ báo thành công giả
-    await page.locator(".d3-tool-result:visible > .d3-tool-actions button").first().click();
+    await page.locator('.d3-tool-result:visible [data-tool-action="book"]').click();
     const book = page.locator("form.d3-tool-book:visible");
     await book.waitFor();
     const send = book.locator('button[type="submit"]');
@@ -135,7 +142,7 @@ export async function runToolsQa({ browser, baseUrl, check, seoLive }) {
       await page.unroute("**/api/contact");
     }
 
-    await page.locator(".d3-tool-result:visible > .d3-tool-actions button").last().click(); // Làm lại từ đầu
+    await page.locator('.d3-tool-result:visible [data-tool-action="restart"]').click(); // Làm lại từ đầu
     await form.waitFor();
     const cleared = await form.evaluate((el) => ({ checked: el.querySelectorAll("input:checked").length, minutes: el.querySelector('input[id$="-task-0-minutes"]')?.value }));
     check(`${tag} làm lại từ đầu: bảng hỏi trống`, cleared.checked === 0 && cleared.minutes === "", JSON.stringify(cleared));
@@ -166,7 +173,7 @@ export async function runToolsQa({ browser, baseUrl, check, seoLive }) {
       const off = await post(ctx, "/api/tools/check", { tool: "seo", url: "example.com" });
       check("[kiểm tra website] chưa có cổng công cụ SEO: trang ẩn (404) và cổng trả NOT_CONFIGURED, không dựng kết quả thay", off.status() === 503 && (await off.json().catch(() => ({}))).code === "NOT_CONFIGURED");
       await ctx.close();
-      return;
+      return { seoSample: null };
     }
 
     const invalid = await post(ctx, "/api/tools/check", { tool: "seo", url: "http://127.0.0.1/admin" });
@@ -175,6 +182,12 @@ export async function runToolsQa({ browser, baseUrl, check, seoLive }) {
     const page = await ctx.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
+    // Giữ lại một trả lời thật của cổng kiểm tra (bản tóm tắt kèm chữ ký) cho bài kiểm trang báo cáo, để không tốn thêm lượt gọi
+    page.on("response", async (response) => {
+      if (!response.url().endsWith("/api/tools/check") || response.status() !== 200) return;
+      const body = await response.json().catch(() => null);
+      if (body?.summary?.score === 87) seoSample = body;
+    });
     for (const lang of ["vi", "en"]) {
       const tag = `[kiểm tra website ${lang}]`;
       const t = TEXT[lang];
@@ -219,6 +232,7 @@ export async function runToolsQa({ browser, baseUrl, check, seoLive }) {
     check("[kiểm tra website] không lỗi trang", errors.length === 0, errors.slice(0, 3).join(" | "));
     await ctx.close();
   }
+  return { seoSample };
 }
 
 // Chạy riêng
@@ -230,8 +244,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     console.log(`${ok ? "✓" : "✗"} ${name}${detail ? ` — ${detail}` : ""}`);
   };
   const seoLive = (await fetch(baseUrl + SEO.vi, { redirect: "manual" })).status === 200;
+  const planLive = (await fetch(baseUrl + PLAN.vi, { redirect: "manual" })).status === 200;
   const browser = await chromium.launch();
-  await runToolsQa({ browser, baseUrl, check, seoLive });
+  const { seoSample } = await runToolsQa({ browser, baseUrl, check, seoLive, planLive });
+  const { runMoreToolsQa } = await import("./qa-tools-more.mjs");
+  await runMoreToolsQa({ browser, baseUrl, check, planLive, seoSample });
   await browser.close();
   const failed = results.filter((r) => !r.ok);
   console.log(`\n${results.length - failed.length}/${results.length} kiểm tra đạt`);

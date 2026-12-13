@@ -20,15 +20,21 @@ const viewports = [
 
 // Bảng trang đang sống (khớp SITE_ROUTES + SITE_LIVE trong src/content/main)
 const SITE = {
-  vi: { home: "/", webapp: "/web-app", marketing: "/marketing-thue-ngoai", about: "/ve-aegis", contact: "/lien-he", privacy: "/chinh-sach-bao-mat", tools: "/cong-cu", toolTech: "/cong-cu/kiem-tra-cong-nghe" },
-  en: { home: "/en", webapp: "/en/web-app", marketing: "/en/marketing-outsourcing", about: "/en/about", contact: "/en/contact", privacy: "/en/privacy", tools: "/en/free-tools", toolTech: "/en/free-tools/technology-check" },
+  vi: { home: "/", webapp: "/web-app", marketing: "/marketing-thue-ngoai", about: "/ve-aegis", contact: "/lien-he", privacy: "/chinh-sach-bao-mat", tools: "/cong-cu", toolTech: "/cong-cu/kiem-tra-cong-nghe", toolCost: "/cong-cu/chi-phi-doi-marketing" },
+  en: { home: "/en", webapp: "/en/web-app", marketing: "/en/marketing-outsourcing", about: "/en/about", contact: "/en/contact", privacy: "/en/privacy", tools: "/en/free-tools", toolTech: "/en/free-tools/technology-check", toolCost: "/en/free-tools/team-cost" },
 };
 // "Kiểm tra website" chỉ mở khi bản build có SEO_TOOL_URL + SEO_TOOL_TOKEN (SITE_LIVE trong shell.ts): dò trạng thái thật của bản đang chạy
 const SEO_PAGES = { vi: "/cong-cu/kiem-tra-website", en: "/en/free-tools/seo-audit" };
 const seoLive = (await fetch(baseUrl + SEO_PAGES.vi, { redirect: "manual" })).status === 200;
 if (seoLive) for (const lang of ["vi", "en"]) SITE[lang].toolSeo = SEO_PAGES[lang];
 console.log(`Công cụ "Kiểm tra website": ${seoLive ? "đang mở" : "đang ẩn (bản build không có SEO_TOOL_URL / SEO_TOOL_TOKEN)"}`);
-const HIDDEN = ["/dao-tao-ai", "/en/ai-training", "/tu-dong-hoa", "/en/automation", "/seminar", "/cong-cu/n8n", "/cong-cu/chi-phi-doi-marketing", "/cong-cu/ke-hoach-marketing", "/en/free-tools/team-cost", ...(seoLive ? [] : Object.values(SEO_PAGES))];
+// "Kế hoạch Marketing" chỉ mở khi bản build có AI_GATEWAY_API_KEY + kho đếm chung Upstash
+const PLAN_PAGES = { vi: "/cong-cu/ke-hoach-marketing", en: "/en/free-tools/marketing-growth" };
+const planLive = (await fetch(baseUrl + PLAN_PAGES.vi, { redirect: "manual" })).status === 200;
+if (planLive) for (const lang of ["vi", "en"]) SITE[lang].toolPlan = PLAN_PAGES[lang];
+console.log(`Công cụ "Kế hoạch Marketing": ${planLive ? "đang mở" : "đang ẩn (bản build không có AI_GATEWAY_API_KEY / Upstash)"}`);
+// /bao-cao và /en/report không có trang danh sách: chỉ có trang riêng /bao-cao/<mã>
+const HIDDEN = ["/dao-tao-ai", "/en/ai-training", "/tu-dong-hoa", "/en/automation", "/seminar", "/cong-cu/n8n", "/bao-cao", "/en/report", ...(seoLive ? [] : Object.values(SEO_PAGES)), ...(planLive ? [] : Object.values(PLAN_PAGES))];
 const H1 = { vi: /Kiến tạo tài sản số\.\s*Xây dựng giá trị bền vững\./, en: /Building digital assets\.\s*Creating lasting value\./ };
 const CTA = { vi: "Nhận tư vấn", en: "Talk to us" };
 
@@ -266,6 +272,8 @@ for (const vp of [viewports[0], viewports[3]]) {
     ["/mau-giao-dien", "/"],
     ["/free-tools", "/cong-cu"],
     ["/free-tools/technology-check", "/cong-cu/kiem-tra-cong-nghe"],
+    ["/free-tools/team-cost", "/cong-cu/chi-phi-doi-marketing"],
+    ...(planLive ? [["/free-tools/marketing-growth", "/cong-cu/ke-hoach-marketing"]] : []),
     ...(seoLive ? [["/free-tools/seo-audit", "/cong-cu/kiem-tra-website"]] : []),
   ];
   const wrong = [];
@@ -442,7 +450,10 @@ for (const [name, options] of [
 /* 8. Công cụ miễn phí: danh mục, lối vào trên trang chủ, chạy thử từng công cụ, form đặt lịch, cổng API */
 {
   const { runToolsQa } = await import("./qa-tools.mjs");
-  await runToolsQa({ browser, baseUrl, check, seoLive });
+  const { seoSample } = await runToolsQa({ browser, baseUrl, check, seoLive, planLive });
+  // Công cụ Marketing và báo cáo gửi qua email; dùng lại một trả lời thật của cổng kiểm tra website cho trang báo cáo
+  const { runMoreToolsQa } = await import("./qa-tools-more.mjs");
+  await runMoreToolsQa({ browser, baseUrl, check, planLive, seoSample });
 }
 
 await browser.close();

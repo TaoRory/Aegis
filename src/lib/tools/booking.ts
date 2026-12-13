@@ -1,12 +1,16 @@
 import { hubCopy, TOOL_IDS, type ToolId } from "@/content/main/tools/hub";
+import { planCopy } from "@/content/main/tools/marketing";
 import { seoCopy } from "@/content/main/tools/seo";
+import { costCopy } from "@/content/main/tools/team-cost";
 import { techCopy } from "@/content/main/tools/technology";
 import { contactMessages } from "@/content/contact-copy";
 import { validateContactInfo } from "@/lib/contact/schema";
 import { fill } from "@/lib/fill";
 import type { Lead, LeadSource } from "@/lib/leads/schema";
 
+import { missingPlanFields, normalizePlanInput, type PlanInput } from "./marketing-plan";
 import { isSeoCheckId, SEO_VERSION, type SeoCheckId } from "./seo/score";
+import { COST_SCOPE_IDS, type CostScope } from "./team-cost";
 import { estimateHours, scoreTech, taskHours, TECH_MAX_TASKS, TECH_QUESTION_IDS, TECH_VERSION, type TechAnswer, type TechAnswers, type TechTask } from "./technology";
 
 /**
@@ -16,6 +20,8 @@ import { estimateHours, scoreTech, taskHours, TECH_MAX_TASKS, TECH_QUESTION_IDS,
  * Thuần logic, dùng chung cho trình duyệt và máy chủ. Máy chủ không tin dữ liệu của trình duyệt:
  * - Kiểm tra công nghệ: máy chủ tự chấm lại điểm từ câu trả lời bằng `scoreTech`.
  * - Kiểm tra website: điểm và phát hiện do trình duyệt gửi kèm (máy chủ không lưu kết quả), được lọc và ghi rõ nguồn trong tin.
+ * - Chi phí đội Marketing: chỉ khối lượng công việc được gửi; các con số chi phí khách nhập không rời trình duyệt.
+ * - Kế hoạch Marketing: chỉ thông tin khách đã nhập được gửi; bản kế hoạch do AI soạn không gửi kèm.
  * Tin gửi cho đội Aegis viết bằng tiếng Việt, bất kể khách dùng ngôn ngữ nào.
  */
 export const bookingLimits = { slot: 200, need: 1500, industry: 100, taskName: 80, url: 2000 } as const;
@@ -44,6 +50,9 @@ export type BookingInput = {
   timezone: string;
   seo: BookingSeo | null;
   tech: BookingTech | null;
+  /** Khối lượng công việc mỗi tháng của bảng tính chi phí (không kèm chi phí) */
+  cost: { scope: CostScope } | null;
+  plan: PlanInput | null;
 };
 
 export type BookingErrorKey = "tool" | "name" | "contact" | "company" | "slot" | "need";
@@ -85,6 +94,17 @@ function readTasks(raw: unknown): TechTask[] {
   return tasks;
 }
 
+function readScope(raw: unknown): CostScope {
+  const source = record(raw);
+  const scope: CostScope = {};
+  for (const id of COST_SCOPE_IDS) {
+    const row = record(source[id]);
+    const qty = num(row.qty, 0, 1_000_000, 0);
+    if (qty > 0) scope[id] = { qty, inhouse: row.inhouse === true, outsource: row.outsource === true };
+  }
+  return scope;
+}
+
 export function normalizeBooking(raw: Record<string, unknown>): BookingInput {
   const tool = TOOL_IDS.find((id) => id === raw.tool) ?? "";
   const seo = record(raw.seo);
@@ -118,6 +138,8 @@ export function normalizeBooking(raw: Record<string, unknown>): BookingInput {
             reviewHours: num(tech.reviewHours, 0, 10_000, 0),
           }
         : null,
+    cost: tool === "cost" ? { scope: readScope(record(raw.cost).scope) } : null,
+    plan: tool === "plan" ? normalizePlanInput(raw.plan) : null,
   };
 }
 
@@ -170,14 +192,49 @@ function techDetails(tech: BookingTech): [string, string][] {
   return rows;
 }
 
+function costDetails(scope: CostScope): [string, string][] {
+  const t = costCopy.vi;
+  const rows = COST_SCOPE_IDS.flatMap((id): [string, string][] => {
+    const row = scope[id];
+    if (!row) return [];
+    const who = row.inhouse && row.outsource ? t.result.covered.both : row.inhouse ? t.result.covered.inhouse : row.outsource ? t.result.covered.outsource : t.result.covered.neither;
+    return [[t.scope.items[id], `${String(row.qty).replace(".", ",")} mỗi tháng · ${who}`]];
+  });
+  return [...(rows.length ? rows : ([["Khối lượng", "(khách chưa nhập khối lượng)"]] as [string, string][])), ["Nguồn số liệu", "Khách tự khai; các con số chi phí khách nhập không được gửi kèm"]];
+}
+
+function planDetails(plan: PlanInput): [string, string][] {
+  const t = planCopy.vi;
+  const rows: [string, string][] = [];
+  if (plan.stage) rows.push(["Giai đoạn", t.stage.options[plan.stage].label]);
+  for (const key of ["brand", "industry", "market", "audience", "product", "goal"] as const) {
+    if (plan[key]) rows.push([t.fields[key].label, plan[key]]);
+  }
+  if (plan.stage) {
+    t.details[plan.stage].forEach((question, index) => {
+      if (plan.details[index]) rows.push([question.label, plan.details[index]]);
+    });
+  }
+  if (plan.budget) rows.push(["Ngân sách dự kiến", plan.budget]);
+  rows.push(["Nguồn số liệu", `Khách tự khai (${missingPlanFields(plan).length ? "chưa đủ mục bắt buộc" : "đủ mục bắt buộc"}); bản kế hoạch do AI soạn không gửi kèm`]);
+  return rows;
+}
+
+/** Việc khách yêu cầu, ghi ở đầu tin và ở tiêu đề email */
+export function bookingAsk(tool: ToolId | ""): string {
+  return tool === "cost" ? "Báo giá theo khối lượng" : "Đặt lịch tư vấn";
+}
+
 /** Yêu cầu đặt lịch từ một công cụ → Lead (gọi sau khi `validateBooking` không còn lỗi) */
 export function toolToLead(input: BookingInput, meta: { id: string; lang: "vi" | "en"; source: LeadSource }): Lead {
   const tool = input.tool || "seo";
   const details: [string, string][] = [
-    ["Yêu cầu", "Đặt lịch tư vấn (chưa xác nhận lịch)"],
+    ["Yêu cầu", tool === "cost" ? "Báo giá theo khối lượng (chưa báo giá)" : "Đặt lịch tư vấn (chưa xác nhận lịch)"],
     ...(input.slot ? ([["Khung giờ mong muốn", input.timezone ? `${input.slot} (múi giờ ${input.timezone})` : input.slot]] as [string, string][]) : []),
     ...(tool === "seo" && input.seo ? seoDetails(input.seo) : []),
     ...(tool === "tech" && input.tech ? techDetails(input.tech) : []),
+    ...(tool === "cost" && input.cost ? costDetails(input.cost.scope) : []),
+    ...(tool === "plan" && input.plan ? planDetails(input.plan) : []),
   ];
   return {
     id: meta.id,

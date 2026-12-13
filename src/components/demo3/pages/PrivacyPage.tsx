@@ -1,6 +1,7 @@
 import { siteHref, type SiteLang } from "@/content/main/routes";
 import { isLive, mainChrome } from "@/content/main/shell";
 import { privacyCopy, type PolicyWhen } from "@/content/main/tools/privacy";
+import { isReportConfigured } from "@/lib/tools/report-store";
 
 import { isAnalyticsOn } from "../Analytics";
 import { D3Link } from "../D3Link";
@@ -13,7 +14,7 @@ import { SplitReveal } from "../fx/SplitReveal";
  */
 export function PrivacyPage({ lang }: { lang: SiteLang }) {
   const copy = privacyCopy[lang];
-  const on: Record<PolicyWhen, boolean> = { toolSeo: isLive("toolSeo"), toolTech: isLive("toolTech"), analytics: isAnalyticsOn };
+  const on: Record<PolicyWhen, boolean> = { toolSeo: isLive("toolSeo"), toolTech: isLive("toolTech"), toolCost: isLive("toolCost"), toolPlan: isLive("toolPlan"), report: isReportConfigured(), analytics: isAnalyticsOn };
 
   return (
     <D3Shell chrome={mainChrome(lang, "privacy")}>
@@ -30,9 +31,10 @@ export function PrivacyPage({ lang }: { lang: SiteLang }) {
           {copy.sections.map((section) => (
             <section key={section.title}>
               <h2 className="d2-h3">{section.title}</h2>
-              {section.body?.map((line) => (
-                <p key={line}>{line}</p>
-              ))}
+              {section.body?.map((line) => {
+                const text = typeof line === "string" ? line : on[line.when] ? line.text : null;
+                return text ? <p key={text}>{text}</p> : null;
+              })}
               {section.items && (
                 <ul>
                   {section.items

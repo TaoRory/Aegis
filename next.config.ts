@@ -64,6 +64,8 @@ function mainRedirects() {
     ["/free-tools", "/cong-cu"],
     ["/free-tools/seo-audit", "/cong-cu/kiem-tra-website"],
     ["/free-tools/technology-check", "/cong-cu/kiem-tra-cong-nghe"],
+    ["/free-tools/team-cost", "/cong-cu/chi-phi-doi-marketing"],
+    ["/free-tools/marketing-growth", "/cong-cu/ke-hoach-marketing"],
   ];
   return table.map(([source, destination]) => ({ source, destination, permanent: true }));
 }

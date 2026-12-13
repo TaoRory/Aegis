@@ -1,15 +1,19 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 
 import type { ToolUi } from "@/content/main/tools/hub";
 import type { TechCopy } from "@/content/main/tools/technology";
 import { track } from "@/lib/analytics";
 import { fill } from "@/lib/fill";
-import { estimateHours, scoreTech, TECH_MAX_TASKS, TECH_QUESTION_IDS, TECH_VERSION, type TechAnswer, type TechAnswers, type TechQuestionId, type TechTask } from "@/lib/tools/technology";
+import { parseAmount } from "@/lib/tools/number";
+import { TECH_MAX_TASKS, TECH_QUESTION_IDS, type TechAnswer, type TechAnswers, type TechQuestionId, type TechTask } from "@/lib/tools/technology";
 
-import { BookingRequest, type BookingCopy } from "./BookingRequest";
+import type { BookingCopy } from "./BookingRequest";
+import { TextField } from "./fields";
 import { printResult } from "./print";
+import { ResultActions } from "./ResultActions";
+import { TechResult } from "./TechResult";
 
 /**
  * Công cụ "Kiểm tra công nghệ": bảng hỏi về vận hành, chấm NGAY TRÊN TRÌNH DUYỆT bằng hàm thuần (src/lib/tools/technology.ts).
@@ -24,43 +28,14 @@ const STORAGE_KEY = "aegis-tool-tech-v1";
 const emptyTask = (): TaskDraft => ({ name: "", minutes: "", times: "", people: "1", ratio: "" });
 const emptyDraft = (): Draft => ({ industry: "", size: null, goal: null, tasks: [emptyTask()], review: "", answers: {}, cost: "" });
 
-function toNumber(value: string) {
-  const n = Number(value.trim().replace(",", "."));
-  return Number.isFinite(n) && n > 0 ? n : 0;
-}
-
 function toTasks(tasks: TaskDraft[]): TechTask[] {
   return tasks.map((task) => ({
     name: task.name.trim(),
-    minutes: toNumber(task.minutes),
-    times: toNumber(task.times),
-    people: toNumber(task.people),
-    ratio: task.ratio.trim() === "" ? null : Math.min(100, toNumber(task.ratio)),
+    minutes: parseAmount(task.minutes),
+    times: parseAmount(task.times),
+    people: parseAmount(task.people),
+    ratio: task.ratio.trim() === "" ? null : Math.min(100, parseAmount(task.ratio)),
   }));
-}
-
-function TextField({ id, label, value, onChange, hint, placeholder, numeric }: { id: string; label: string; value: string; onChange: (value: string) => void; hint?: string; placeholder?: string; numeric?: boolean }) {
-  return (
-    <div className="d3-tool-field">
-      <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        type="text"
-        inputMode={numeric ? "decimal" : undefined}
-        autoComplete="off"
-        placeholder={placeholder}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        className="d3-tool-input"
-      />
-      {hint && (
-        <p id={`${id}-hint`} className="d3-tool-hint">
-          {hint}
-        </p>
-      )}
-    </div>
-  );
 }
 
 function Choices({ name, legend, labels, selected, onPick }: { name: string; legend: string; labels: string[]; selected: number | null; onPick: (index: number) => void }) {
@@ -79,12 +54,11 @@ function Choices({ name, legend, labels, selected, onPick }: { name: string; leg
   );
 }
 
-export function TechCheck({ lang, copy, ui, booking, isConfigured }: { lang: "vi" | "en"; copy: TechCopy; ui: ToolUi; booking: BookingCopy; isConfigured: boolean }) {
+export function TechCheck({ lang, copy, ui, booking, isConfigured, reportEnabled }: { lang: "vi" | "en"; copy: TechCopy; ui: ToolUi; booking: BookingCopy; isConfigured: boolean; reportEnabled: boolean }) {
   const uid = useId();
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [view, setView] = useState<"form" | "result">("form");
   const [missing, setMissing] = useState(0);
-  const [showBooking, setShowBooking] = useState(false);
   const [restored, setRestored] = useState(false);
   const didRestore = useRef(false);
   const started = useRef(false);
@@ -117,10 +91,7 @@ export function TechCheck({ lang, copy, ui, booking, isConfigured }: { lang: "vi
     } catch {}
   }, [draft, view, restored]);
 
-  const number = useMemo(() => new Intl.NumberFormat(lang === "vi" ? "vi-VN" : "en-US", { maximumFractionDigits: 1 }), [lang]);
   const tasks = useMemo(() => toTasks(draft.tasks), [draft.tasks]);
-  const score = useMemo(() => scoreTech(draft.answers), [draft.answers]);
-  const time = useMemo(() => estimateHours(tasks, toNumber(draft.review), draft.cost.trim() ? toNumber(draft.cost) : null), [tasks, draft.review, draft.cost]);
 
   const touch = () => {
     if (started.current) return;
@@ -155,18 +126,12 @@ export function TechCheck({ lang, copy, ui, booking, isConfigured }: { lang: "vi
     requestAnimationFrame(() => resultRef.current?.focus());
   };
 
-  const edit = () => {
-    setView("form");
-    setShowBooking(false);
-  };
-
   const restart = () => {
     try {
       sessionStorage.removeItem(STORAGE_KEY);
     } catch {}
     setDraft(emptyDraft());
     setMissing(0);
-    setShowBooking(false);
     setView("form");
   };
 
@@ -178,123 +143,35 @@ export function TechCheck({ lang, copy, ui, booking, isConfigured }: { lang: "vi
   );
 
   if (view === "result") {
-    const weakest = score.weakest[0];
-    const neverRestored = draft.answers.q14 === 0 || draft.answers.q14 === 1;
-    const r = copy.result;
+    // Câu trả lời và các việc đã khai: gửi kèm yêu cầu đặt lịch, hoặc lưu vào bản báo cáo khi khách xin. Chi phí mỗi giờ không rời trình duyệt.
+    const summary = () => ({ tech: { industry: draft.industry, size: draft.size, goal: draft.goal, answers: draft.answers, tasks, reviewHours: parseAmount(draft.review) } });
     return (
       <div className="d3-tool">
         <section ref={resultRef} tabIndex={-1} className="d3-tool-result outline-none" aria-labelledby={`${uid}-result`}>
-          <header className="d3-tool-result-head">
-            <h2 id={`${uid}-result`} className="d2-h3">
-              {ui.resultTitle}
-            </h2>
-          </header>
-
-          <div className="d3-tool-figures">
-            <div className="d3-tool-figure">
-              <p className="d3-tool-figure-label">{r.hoursTitle}</p>
-              {time.saved !== null && time.saved > 0 && (
-                <p className="d3-tool-score">
-                  <strong>{number.format(time.saved)}</strong>
-                  <span>{r.savedUnit}</span>
-                </p>
-              )}
-              {time.current === 0 ? (
-                <p className="d2-lead">{r.noTasks}</p>
-              ) : (
-                <>
-                  <p className="d2-lead">{fill(r.current, { n: number.format(time.current) })}</p>
-                  {time.saved === null && <p className="d2-lead">{r.noRatio}</p>}
-                  {time.saved !== null && time.saved >= 0 && <p className="d2-lead">{fill(r.saved, { n: number.format(time.saved) })}</p>}
-                  {time.saved !== null && time.saved < 0 && <p className="d2-lead">{fill(r.negative, { n: number.format(-time.saved) })}</p>}
-                  {time.value !== null && time.value > 0 && (
-                    <p className="d3-tool-hint">
-                      {fill(r.value, { v: number.format(time.value) })} {r.valueNote}
-                    </p>
-                  )}
-                </>
-              )}
-            </div>
-            <div className="d3-tool-figure">
-              <p className="d3-tool-figure-label">{r.scoreTitle}</p>
-              {score.score !== null && score.band ? (
-                <>
-                  <p className="d3-tool-score">
-                    <strong>{score.score}</strong>
-                    <span>/100</span>
-                  </p>
-                  <p className="d2-lead">{copy.bands[score.band]}</p>
-                </>
-              ) : (
-                <p className="d2-lead">{ui.noScore}</p>
-              )}
-              <p className="d3-tool-hint">{fill(ui.coverageNote, { n: Math.round(score.coverage * 100) })}</p>
-            </div>
-          </div>
-
-          <div className="d3-tool-block">
-            <h3 className="d3-tool-block-title">{r.groupsTitle}</h3>
-            <dl className="d3-tool-groups">
-              {score.groups.map((group) => (
-                <div key={group.id}>
-                  <dt>{copy.groups[group.id]}</dt>
-                  <dd>
-                    <span className="d3-tool-group-score">{group.score === null ? r.notMeasured : group.score}</span>
-                    <span className="d3-tool-bar" style={{ "--v": group.score ?? 0 } as CSSProperties} aria-hidden />
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-
-          {weakest && (
-            <div className="d3-tool-block">
-              <h3 className="d3-tool-block-title">{r.tipTitle}</h3>
-              <p className="d3-tool-tip-name">{copy.questions[weakest.id].short}</p>
-              <p className="d2-lead">{copy.questions[weakest.id].tip}</p>
-            </div>
-          )}
-
-          {neverRestored && <p className="d3-tool-notice">{r.restoreNote}</p>}
-
-          <details className="d3-tool-more">
-            <summary>{ui.criteria}</summary>
-            <ul className="d3-tool-plain">
-              {copy.criteria.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-              <li>{fill(ui.version, { v: TECH_VERSION })}</li>
-            </ul>
-          </details>
-
-          <div className="d3-tool-actions" data-tool-noprint="">
-            <button type="button" className="d2-btn d3-btn d2-btn-primary" onClick={() => setShowBooking(true)} aria-expanded={showBooking}>
-              {ui.actions.book}
-            </button>
-            <button type="button" className="d2-btn d3-btn d2-btn-line" onClick={() => printResult(resultRef.current)}>
-              {ui.actions.print}
-            </button>
-            <button type="button" className="d2-btn d3-btn d2-btn-line" onClick={edit}>
-              {r.edit}
-            </button>
-            <button type="button" className="d2-btn d3-btn d2-btn-line" onClick={restart}>
-              {ui.actions.restart}
-            </button>
-          </div>
-
-          {showBooking && (
-            <div data-tool-noprint="">
-              <BookingRequest
-                lang={lang}
-                tool="tech"
-                copy={booking}
-                isConfigured={isConfigured}
-                payload={() => ({
-                  tech: { industry: draft.industry, size: draft.size, goal: draft.goal, answers: draft.answers, tasks, reviewHours: toNumber(draft.review) },
-                })}
-              />
-            </div>
-          )}
+          <TechResult
+            lang={lang}
+            copy={copy}
+            ui={ui}
+            answers={draft.answers}
+            tasks={tasks}
+            reviewHours={parseAmount(draft.review)}
+            hourlyCost={draft.cost.trim() ? parseAmount(draft.cost) : null}
+            headingId={`${uid}-result`}
+          />
+          <ResultActions
+            lang={lang}
+            tool="tech"
+            ui={ui}
+            booking={booking}
+            isConfigured={isConfigured}
+            payload={summary}
+            report={reportEnabled ? summary : null}
+            onPrint={() => printResult(resultRef.current)}
+            extra={[
+              { id: "edit", label: copy.result.edit, onClick: () => setView("form") },
+              { id: "restart", label: ui.actions.restart, onClick: restart },
+            ]}
+          />
         </section>
       </div>
     );

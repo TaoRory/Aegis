@@ -7,7 +7,7 @@ import { deliverLead, isLeadDeliveryConfigured } from "@/lib/leads/deliver";
 import { leadId, leadSource, legacyTimeline, legacyToLead, type Lead } from "@/lib/leads/schema";
 import { rateLimit } from "@/lib/rate-limit";
 import { clientIp, isSameOrigin, readJsonObject } from "@/lib/request-guards";
-import { normalizeBooking, toolToLead, validateBooking, type BookingErrors } from "@/lib/tools/booking";
+import { bookingAsk, normalizeBooking, toolToLead, validateBooking, type BookingErrors } from "@/lib/tools/booking";
 
 const MAX_BODY_BYTES = 16_000;
 /** Người thật cần ít nhất vài giây để điền form */
@@ -23,7 +23,7 @@ function reply(body: { ok: true } | (Omit<Failure, "errors"> & { errors?: Contac
 /**
  * MỘT cổng cho mọi form để lại thông tin của website:
  * - form nhận tư vấn từng bước (mặc định);
- * - `kind: "tool"`: yêu cầu đặt lịch sau khi dùng một công cụ miễn phí (src/lib/tools/booking.ts).
+ * - `kind: "tool"`: yêu cầu đặt lịch (hoặc báo giá theo khối lượng) sau khi dùng một công cụ miễn phí (src/lib/tools/booking.ts).
  * Cả hai dùng chung chống spam, giới hạn tần suất và quy tắc gửi (không báo thành công giả).
  */
 export async function POST(request: Request) {
@@ -60,7 +60,7 @@ export async function POST(request: Request) {
     const booking = normalizeBooking(body);
     errors = validateBooking(booking, lang);
     contact = booking.contact;
-    build = () => ({ lead: toolToLead(booking, meta), subjectTail: "Đặt lịch tư vấn" });
+    build = () => ({ lead: toolToLead(booking, meta), subjectTail: bookingAsk(booking.tool) });
   } else {
     const input = normalizeContact(body);
     errors = validateContact(input, lang);

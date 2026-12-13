@@ -27,6 +27,8 @@ export const SITE_ROUTES = {
   toolTech: { vi: "/cong-cu/kiem-tra-cong-nghe", en: "/free-tools/technology-check" },
   toolCost: { vi: "/cong-cu/chi-phi-doi-marketing", en: "/free-tools/team-cost" },
   toolPlan: { vi: "/cong-cu/ke-hoach-marketing", en: "/free-tools/marketing-growth" },
+  // Báo cáo khách tự xin qua email: địa chỉ thật là /bao-cao/<mã>. Trang riêng, noindex, không bao giờ nằm trong SITE_LIVE hay sitemap.
+  report: { vi: "/bao-cao", en: "/report" },
   n8n: { vi: "/cong-cu/n8n", en: null },
   blog: { vi: "/blog", en: "/blog" },
   about: { vi: "/ve-aegis", en: "/about" },

@@ -1,6 +1,7 @@
 import { rateLimit } from "@/lib/rate-limit";
 import { clientIp, isSameOrigin, readJsonObject } from "@/lib/request-guards";
 import type { ToolCheckCode, ToolCheckResponse } from "@/lib/tools/check";
+import { signResult } from "@/lib/tools/report-store";
 import { callSeoTool, isSeoToolConfigured, type SeoToolFailure } from "@/lib/tools/seo/client";
 import { summarizeSeo } from "@/lib/tools/seo/score";
 import { normalizeTargetUrl } from "@/lib/tools/seo/url";
@@ -10,6 +11,7 @@ import { normalizeTargetUrl } from "@/lib/tools/seo/url";
  * "Kiểm tra công nghệ" chấm ngay trên trình duyệt bằng hàm thuần (src/lib/tools/technology.ts) nên không đi qua đây.
  *
  * - Không lưu gì: kết quả trả thẳng về trình duyệt của khách. Xem kết quả không cần để lại thông tin liên hệ.
+ *   (Bản lưu 30 ngày chỉ được tạo khi khách tự xin gửi báo cáo qua email, ở cổng /api/tools/report.)
  * - Chỉ trả bản tóm tắt công khai (summarizeSeo), không trả dữ liệu thô của công cụ.
  * - Công cụ lỗi hoặc quá giờ thì báo mã lỗi; không dựng kết quả thay.
  * - Giới hạn tần suất theo IP và theo tên miền đích, để không ai dùng cổng này dội yêu cầu vào website của người khác.
@@ -50,5 +52,8 @@ export async function POST(request: Request) {
   const checked = await callSeoTool(target.url);
   if (!checked.ok) return fail(checked.code);
 
-  return reply({ ok: true, summary: summarizeSeo(checked.result) });
+  const summary = summarizeSeo(checked.result);
+  // Chữ ký chỉ có khi tính năng gửi báo cáo qua email đang bật: máy chủ chỉ nhận lưu đúng bản tóm tắt nó đã cấp
+  const sig = signResult("seo", summary);
+  return reply({ ok: true, summary, ...(sig ? { sig } : {}) });
 }

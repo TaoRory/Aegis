@@ -7,7 +7,7 @@
  */
 export type ToolEvent = "tool_started" | "report_ready" | "report_requested" | "meeting_requested";
 
-export function track(event: ToolEvent, tool: "seo" | "tech") {
+export function track(event: ToolEvent, tool: "seo" | "tech" | "cost" | "plan") {
   if (typeof window === "undefined") return;
   const gtag = (window as { gtag?: (...args: unknown[]) => void }).gtag;
   if (typeof gtag === "function") gtag("event", event, { tool });

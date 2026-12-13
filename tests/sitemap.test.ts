@@ -7,6 +7,8 @@ describe("sitemap website chính", () => {
     // "Kiểm tra website" chỉ mở khi máy chủ có cổng công cụ SEO: bài này kiểm trạng thái chưa cấu hình
     vi.stubEnv("SEO_TOOL_URL", "");
     vi.stubEnv("SEO_TOOL_TOKEN", "");
+    // "Kế hoạch Marketing" chỉ mở khi có khoá AI và kho đếm chung
+    vi.stubEnv("AI_GATEWAY_API_KEY", "");
     vi.resetModules();
     const { default: sitemap } = await import("@/app/sitemap");
     const entries = sitemap();
@@ -29,6 +31,8 @@ describe("sitemap website chính", () => {
         "https://example.test/en/free-tools",
         "https://example.test/cong-cu/kiem-tra-cong-nghe",
         "https://example.test/en/free-tools/technology-check",
+        "https://example.test/cong-cu/chi-phi-doi-marketing",
+        "https://example.test/en/free-tools/team-cost",
       ].sort(),
     );
     for (const entry of entries) {
@@ -46,6 +50,20 @@ describe("sitemap website chính", () => {
     const urls = sitemap().map((entry) => entry.url);
     expect(urls).toContain("https://example.test/cong-cu/kiem-tra-website");
     expect(urls).toContain("https://example.test/en/free-tools/seo-audit");
+    vi.unstubAllEnvs();
+  });
+
+  it("có khoá AI và kho đếm chung thì thêm trang Kế hoạch Marketing; trang báo cáo riêng không bao giờ vào sitemap", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://example.test");
+    vi.stubEnv("AI_GATEWAY_API_KEY", "khoa-thu");
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://kho.example.test");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "khoa-thu");
+    vi.resetModules();
+    const { default: sitemap } = await import("@/app/sitemap");
+    const urls = sitemap().map((entry) => entry.url);
+    expect(urls).toContain("https://example.test/cong-cu/ke-hoach-marketing");
+    expect(urls).toContain("https://example.test/en/free-tools/marketing-growth");
+    expect(urls.some((url) => url.includes("/bao-cao") || url.includes("/report"))).toBe(false);
     vi.unstubAllEnvs();
   });
 });

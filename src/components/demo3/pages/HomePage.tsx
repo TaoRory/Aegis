@@ -3,7 +3,7 @@ import { homeCopy } from "@/content/main/home";
 import { productCopy } from "@/content/main/products";
 import { siteHref, type SiteLang } from "@/content/main/routes";
 import { isLive, mainChrome } from "@/content/main/shell";
-import { hubCopy, TOOL_IDS, TOOL_ROUTE } from "@/content/main/tools/hub";
+import { HOME_ENTRIES, hubCopy, TOOL_ROUTE } from "@/content/main/tools/hub";
 
 import { AboutTeam } from "../AboutTeam";
 import { D3Asset } from "../D3Asset";
@@ -34,7 +34,8 @@ export function HomePage({ lang }: { lang: SiteLang }) {
   const webapp = siteHref(lang, "webapp");
   const marketing = siteHref(lang, "marketing");
   const hub = hubCopy[lang];
-  const tools = isLive("tools") ? TOOL_IDS.filter((id) => isLive(TOOL_ROUTE[id])) : [];
+  // Ba lối vào (Website, Marketing, Công nghệ): mỗi lối dẫn tới công cụ đầu tiên đang mở của nó; chưa mở thì ẩn
+  const tools = isLive("tools") ? HOME_ENTRIES.flatMap((ids) => ids.filter((id) => isLive(TOOL_ROUTE[id])).slice(0, 1)) : [];
 
   return (
     <D3Shell chrome={mainChrome(lang, "home")}>
