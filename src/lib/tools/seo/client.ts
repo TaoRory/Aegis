@@ -3,7 +3,7 @@ import "server-only";
 import { readToolResult, type SeoToolResult } from "./types";
 
 /**
- * Gọi cổng kiểm tra một trang của công cụ SEO trên VPS (hợp đồng public-check-v1).
+ * Gọi cổng kiểm tra một trang của công cụ SEO trên VPS (hợp đồng public-check-v2; vẫn đọc được v1 trong lúc VPS chưa nâng cấp).
  *
  * Biến môi trường (đặt trên Vercel, KHÔNG đưa vào repo; xem .env.example):
  *   SEO_TOOL_URL    địa chỉ gốc của công cụ, không có "/" cuối
@@ -13,8 +13,8 @@ import { readToolResult, type SeoToolResult } from "./types";
  */
 export type SeoToolFailure = "NOT_CONFIGURED" | "INVALID_URL" | "FORBIDDEN_TARGET" | "BUSY" | "UPSTREAM";
 
-/** Công cụ tự giới hạn 20 giây mỗi lượt; website chờ thêm một nhịp cho đường truyền */
-const TIMEOUT_MS = 25_000;
+/** Bản 2 đo thêm tốc độ bằng Google PageSpeed Insights (di động + máy tính song song); công cụ tự dừng ở 55 giây, website chờ thêm một nhịp cho đường truyền */
+const TIMEOUT_MS = 60_000;
 
 export function isSeoToolConfigured() {
   return Boolean(process.env.SEO_TOOL_URL && process.env.SEO_TOOL_TOKEN);
@@ -48,7 +48,7 @@ export async function callSeoTool(url: string): Promise<{ ok: true; result: SeoT
 
   const result = readToolResult(await response.json().catch(() => null));
   if (!result) {
-    console.error("[tools] công cụ SEO trả về dữ liệu không đúng hợp đồng public-check-v1");
+    console.error("[tools] công cụ SEO trả về dữ liệu không đúng hợp đồng public-check");
     return { ok: false, code: "UPSTREAM" };
   }
   return { ok: true, result };

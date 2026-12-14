@@ -2,7 +2,7 @@ import type { ToolId } from "@/content/main/tools/hub";
 
 import { normalizeBooking, type BookingTech } from "./booking";
 import { missingPlanFields, normalizePlanInput, readPlan, type MarketingPlan, type PlanInput } from "./marketing-plan";
-import type { SeoSummary } from "./seo/score";
+import { SEO_VERSION, type SeoSummary } from "./seo/score";
 import { compareTeamCost, normalizeCostInput, type CostInput } from "./team-cost";
 import { TECH_QUESTION_IDS } from "./technology";
 
@@ -79,7 +79,8 @@ export function readStoredReport(raw: unknown): StoredReport | null {
   const data = object(source.data);
   if (source.v !== 1 || (source.lang !== "vi" && source.lang !== "en") || typeof source.createdAt !== "string") return null;
   const ok =
-    (data.tool === "seo" && typeof data.summary === "object" && data.summary !== null) ||
+    // Bản tóm tắt theo cách chấm cũ không hiển thị được bằng giao diện hiện tại: coi như không mở được
+    (data.tool === "seo" && typeof data.summary === "object" && data.summary !== null && (data.summary as { version?: unknown }).version === SEO_VERSION) ||
     (data.tool === "tech" && typeof data.tech === "object" && data.tech !== null) ||
     (data.tool === "cost" && typeof data.cost === "object" && data.cost !== null) ||
     (data.tool === "plan" && typeof data.input === "object" && data.input !== null && readPlan(data.plan) !== null);

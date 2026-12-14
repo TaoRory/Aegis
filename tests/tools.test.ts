@@ -7,7 +7,7 @@ import { hubCopy, TOOL_IDS, TOOL_ROUTE } from "@/content/main/tools/hub";
 import { SITE_ROUTES } from "@/content/main/routes";
 import { emailPayload, slackPayload } from "@/lib/leads/format";
 import { normalizeBooking, toolToLead, validateBooking } from "@/lib/tools/booking";
-import { SEO_CHECK_IDS, SEO_CHECKS, SEO_GROUP_WEIGHT, seoEvidence, summarizeSeo, type SeoCheckId } from "@/lib/tools/seo/score";
+import { SEO_CHECK_IDS, SEO_CHECKS, SEO_DEEP_IDS, SEO_GROUP_WEIGHT, seoEvidence, summarizeSeo, type SeoCheckId } from "@/lib/tools/seo/score";
 import { readToolResult, type SeoToolResult } from "@/lib/tools/seo/types";
 import { normalizeTargetUrl } from "@/lib/tools/seo/url";
 import { estimateHours, scoreTech, TECH_GROUPS, TECH_QUESTION_IDS, techBand, type TechAnswers } from "@/lib/tools/technology";
@@ -117,11 +117,13 @@ function toolResult(triggered: SeoCheckId[] = [], options: { ran?: (id: SeoCheck
       const ran = options.ran ? options.ran(id) : true;
       return { id, ran, triggered: ran && triggered.includes(id), details: null };
     }),
+    score: null,
+    psi: null,
   };
 }
 
-describe("kiểm tra website: chấm điểm", () => {
-  it("bốn nhóm cộng lại bằng 100", () => {
+describe("kiểm tra website: chấm điểm (cùng công thức với công cụ SEO)", () => {
+  it("bảy nhóm cộng lại bằng 100", () => {
     expect(Object.values(SEO_GROUP_WEIGHT).reduce((sum, weight) => sum + weight, 0)).toBe(100);
   });
 
@@ -135,76 +137,126 @@ describe("kiểm tra website: chấm điểm", () => {
     }
   });
 
-  it("trang đạt hết: 100 điểm, độ phủ 100%, không có phát hiện nào", () => {
+  it("trang đạt hết: 100 điểm, độ phủ 100%, không có phát hiện nào, mọi dòng chi tiết là Đạt", () => {
     const summary = summarizeSeo(toolResult());
-    expect(summary).toMatchObject({ score: 100, coverage: 1, findings: [], unmeasured: [] });
-    expect(summary.passed).toBe(SEO_CHECK_IDS.filter((id) => SEO_CHECKS[id].level !== "note").length);
+    expect(summary).toMatchObject({ score: 100, band: "good", coverage: 1, findings: [], unmeasured: [], scoredBy: "local" });
+    expect(summary.passed).toBe(SEO_CHECK_IDS.length);
+    expect(summary.checklist.every((row) => row.status === "pass")).toBe(true);
   });
 
-  it("tính tay: thiếu title (nội dung 8/9) và thiếu sitemap (tìm thấy 10/11) → 94; lưu ý không tính điểm", () => {
+  it("tính tay: thiếu title (lỗi, on-page) và thiếu sitemap (nên sửa, lập chỉ mục) → 96; lưu ý không trừ điểm", () => {
     const summary = summarizeSeo(toolResult(["og_missing", "sitemap_missing", "title_missing"]));
-    // 35 × 10/11 + 25 × 8/9 + 20 + 20 = 94,04
-    expect(summary.score).toBe(94);
-    expect(summary.groups.map((group) => group.score)).toEqual([91, 89, 100, 100]);
-    // Thứ tự việc nên làm: lỗi trước cảnh báo, cảnh báo trước lưu ý
+    // lập chỉ mục: 100 × (1 − 2/28) = 92,9 · on-page: 100 × (1 − 3/22) = 86,4
+    // tổng: (20 × 92,9 + 20 × 86,4 + 15 × 100 + 15 × 100 + 10 × 100 × 3) / 100 = 95,86
+    expect(summary.score).toBe(96);
+    expect(summary.groups.map((group) => group.score)).toEqual([93, 86, 100, 100, 100, 100, 100]);
     expect(summary.findings.map((finding) => finding.id)).toEqual(["title_missing", "sitemap_missing", "og_missing"]);
-    expect(summary.passed).toBe(28);
+    expect(summary.counts).toEqual({ error: 1, warning: 1, notice: 1 });
+    expect(summary.passed).toBe(SEO_CHECK_IDS.length - 3);
   });
 
-  it("phép kiểm chặn việc được tìm thấy đứng đầu danh sách", () => {
+  it("lỗi chặn: nhóm tối đa 40, điểm tổng tối đa 60, và đứng đầu danh sách việc nên làm", () => {
     const summary = summarizeSeo(toolResult(["meta_desc_missing", "noindex_page", "https_missing"]));
-    expect(summary.findings[0].id).toBe("noindex_page");
+    expect(summary.findings[0]).toMatchObject({ id: "https_missing", level: "blocker" });
+    expect(summary.groups.find((group) => group.id === "performance")).toMatchObject({ score: 40, blocker: true });
+    expect(summary.score).toBe(60);
+    expect(summary.band).toBe("bad");
   });
 
   it("trang không đọc được: không chấm điểm (không phải 0 điểm)", () => {
     const summary = summarizeSeo(toolResult(["http_4xx"], { status: "unreadable", reason: "http_error", ran: (id) => id === "http_4xx" || id === "http_5xx" }));
     expect(summary.score).toBeNull();
+    expect(summary.band).toBeNull();
     expect(summary.status).toBe("unreadable");
     expect(summary.findings.map((finding) => finding.id)).toEqual(["http_4xx"]);
   });
 
   it("độ phủ dưới 70% thì không ra điểm tổng", () => {
-    const summary = summarizeSeo(toolResult([], { ran: (id) => SEO_CHECKS[id].group === "find" }));
-    expect(summary.coverage).toBe(0.35);
+    const summary = summarizeSeo(toolResult([], { ran: (id) => SEO_CHECKS[id].group === "crawl" }));
+    expect(summary.coverage).toBe(0.2);
     expect(summary.score).toBeNull();
     expect(summary.groups[0].score).toBe(100);
+    expect(summary.groups[1].score).toBeNull();
   });
 
   it("trang dựng bằng JavaScript: phép kiểm cần thân trang coi như chưa đo, kể cả khi công cụ báo có lỗi", () => {
     const summary = summarizeSeo(toolResult(["h1_missing", "thin_content"], { status: "partial", reason: "js_shell", jsShell: true }));
     expect(summary.findings).toEqual([]);
     expect(summary.unmeasured).toEqual(expect.arrayContaining(["h1_missing", "thin_content", "broken_internal_link"]));
-    // 35 + 25 × 5/9 + 20 × 2/5 + 20 = 76,9% trọng số
-    expect(summary.coverage).toBe(0.77);
-    expect(summary.score).toBe(100);
+    // 20 + 20 × 11/15 + 15 + 10 × 1/2 = 54,7% trọng số
+    expect(summary.coverage).toBe(0.55);
+    expect(summary.score).toBeNull();
   });
 
-  it("mã phép kiểm lạ bị bỏ qua, mã thiếu coi là chưa đo", () => {
+  it("bản 1 không có mã tốc độ: các mã không được trả về thì không tính, không hiện là chưa đo", () => {
     const result = toolResult();
-    result.checks = [...result.checks.filter((check) => check.id !== "title_missing"), { id: "phep_kiem_la", ran: true, triggered: true, details: null }];
+    result.checks = [...result.checks.filter((check) => !["cwv_lcp", "title_missing"].includes(check.id)), { id: "phep_kiem_la", ran: true, triggered: true, details: null }];
     const summary = summarizeSeo(result);
     expect(summary.findings).toEqual([]);
-    expect(summary.unmeasured).toEqual(["title_missing"]);
+    expect(summary.unmeasured).toEqual([]);
+    expect(summary.checklist.some((row) => row.id === "cwv_lcp" || row.id === "title_missing")).toBe(false);
+    expect(summary).toMatchObject({ score: 100, coverage: 1 });
+  });
+
+  it("bản 2: dùng nguyên điểm, nhóm và mức do công cụ trả về; kèm số đo PageSpeed", () => {
+    const raw = {
+      ...toolResult(["cwv_lcp", "title_too_long"]),
+      version: "public-check-v2",
+      score: {
+        total: 78.4,
+        coverage: 85,
+        groups: [
+          { id: "crawl", weight: 20, score: 100, checksRun: 15, checksTotal: 15, blocker: false },
+          { id: "performance", weight: 15, score: 72.7, checksRun: 10, checksTotal: 10, blocker: false },
+          { id: "nhom_la", weight: 5, score: 1, checksRun: 1, checksTotal: 1, blocker: false },
+        ],
+        blockers: [],
+      },
+      psi: { mobile: { perfScore: 41, lcpMs: 3100, inpMs: null, cls: 0.02, fieldData: true }, desktop: { perfScore: "x", lcpMs: null, inpMs: null, cls: null } },
+    };
+    raw.checks = raw.checks.map((check) => (check.id === "title_too_long" ? { ...check, group: "onpage", severity: "notice", blocker: false, ratio: 1 } : check));
+    const read = readToolResult(raw)!;
+    const summary = summarizeSeo(read);
+    expect(summary).toMatchObject({ score: 78, band: "warn", coverage: 0.85, scoredBy: "tool" });
+    expect(summary.groups.find((group) => group.id === "performance")?.score).toBe(73);
+    expect(summary.findings.find((finding) => finding.id === "title_too_long")?.level).toBe("note");
+    expect(summary.psi).toEqual({ mobile: { perfScore: 41, lcpMs: 3100, inpMs: null, cls: 0.02, fieldData: true }, desktop: null });
   });
 
   it("bằng chứng: chỉ giữ trường đã biết, cắt danh sách dài, không đưa dữ liệu lạ xuống trình duyệt", () => {
-    const evidence = seoEvidence({ status: 404, examples: ["a", "b", "c", "d", "e", "f", "g"], broken: [{ href: "/x", status: 404 }], ogImage: false, ogTitle: true, secret: "khong-duoc-lo" });
+    const evidence = seoEvidence({ status: 404, examples: ["a", "b", "c", "d", "e", "f", "g"], broken: [{ href: "/x", status: 404 }], ogImage: false, ogTitle: true, lcp_ms: 3100, secret: "khong-duoc-lo" });
     expect(evidence).toEqual([
       { key: "status", value: "404" },
       { key: "examples", value: ["a", "b", "c", "d", "e", "f"] },
       { key: "ogImage", value: "" },
       { key: "broken", value: ["/x (404)"] },
+      { key: "lcp_ms", value: "3100" },
     ]);
+  });
+
+  it("khối phân tích chuyên sâu: đủ chữ cho mọi mục ở cả hai ngôn ngữ", () => {
+    for (const lang of ["vi", "en"] as const) {
+      for (const id of SEO_DEEP_IDS) {
+        const item = seoCopy[lang].deep.items[id];
+        expect(item.title && item.body && item.covers.length, `${lang} ${id}`).toBeTruthy();
+      }
+    }
   });
 });
 
 describe("kiểm tra website: đọc trả lời của công cụ", () => {
-  it("nhận đúng hợp đồng public-check-v1, từ chối phiên bản khác hoặc dữ liệu thiếu", () => {
+  it("nhận hợp đồng public-check-v1 và v2, từ chối phiên bản khác hoặc dữ liệu thiếu", () => {
     expect(readToolResult(toolResult())?.checks.length).toBe(SEO_CHECK_IDS.length);
-    expect(readToolResult({ ...toolResult(), version: "public-check-v2" })).toBeNull();
+    expect(readToolResult({ ...toolResult(), version: "public-check-v2" })?.score).toBeNull();
+    expect(readToolResult({ ...toolResult(), version: "public-check-v3" })).toBeNull();
     expect(readToolResult({ ...toolResult(), status: "done" })).toBeNull();
     expect(readToolResult({ version: "public-check-v1", status: "ok" })).toBeNull();
     expect(readToolResult(null)).toBeNull();
+  });
+
+  it("bản 1 không đọc trường của bản 2 dù công cụ có gửi", () => {
+    const read = readToolResult({ ...toolResult(), score: { total: 10, coverage: 90, groups: [], blockers: [] }, psi: { mobile: { perfScore: 10 } } });
+    expect(read).toMatchObject({ score: null, psi: null });
   });
 
   it("phép kiểm chưa chạy thì không bao giờ tính là có lỗi", () => {

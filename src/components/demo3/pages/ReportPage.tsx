@@ -106,7 +106,22 @@ function ReportResult({ lang, data }: { lang: SiteLang; data: StoredReport["data
   const headingId = "report-result";
   switch (data.tool) {
     case "seo":
-      return <SeoResult headingId={headingId} lang={lang} summary={data.summary} copy={seoCopy[lang]} ui={ui} utc />;
+      return (
+        <SeoResult
+          headingId={headingId}
+          lang={lang}
+          summary={data.summary}
+          copy={seoCopy[lang]}
+          ui={ui}
+          utc
+          // Trang báo cáo không có form: mục phân tích chuyên sâu dẫn tới trang Liên hệ
+          deepAction={() => (
+            <D3Link href={siteHref(lang, "contact")} className="d2-btn d3-btn d2-btn-line">
+              {seoCopy[lang].deep.cta}
+            </D3Link>
+          )}
+        />
+      );
     case "tech":
       // Chi phí mỗi giờ không rời trình duyệt của khách nên bản lưu chỉ có giờ công, không có số tiền
       return <TechResult lang={lang} copy={techCopy[lang]} ui={ui} answers={data.tech.answers} tasks={data.tech.tasks} reviewHours={data.tech.reviewHours} hourlyCost={null} headingId={headingId} />;

@@ -186,16 +186,22 @@ export async function runToolsQa({ browser, baseUrl, check, seoLive, planLive = 
     page.on("response", async (response) => {
       if (!response.url().endsWith("/api/tools/check") || response.status() !== 200) return;
       const body = await response.json().catch(() => null);
-      if (body?.summary?.score === 87) seoSample = body;
+      if (!seoSample && body?.summary?.score === 94 && body.summary.scoredBy === "tool") seoSample = body;
     });
-    for (const lang of ["vi", "en"]) {
+    // Cổng giới hạn 6 lượt mỗi 10 phút theo IP và 12 lượt mỗi giờ theo tên miền đích. Bài này chạy 6 lượt cho tiếng Việt,
+    // nên mỗi ngôn ngữ dùng một IP thử riêng (máy chủ chạy trên máy đọc x-forwarded-for; trên Vercel, nền tảng tự đặt header này)
+    // và tên miền mẫu mang mã lượt chạy (máy giả lập chỉ đọc nhãn đầu: mau / sach / ...), để chạy lại nhiều lần không vướng trần.
+    const runId = Date.now().toString(36);
+    const ipBase = (Date.now() >> 10) % 200;
+    for (const [langIndex, lang] of ["vi", "en"].entries()) {
       const tag = `[kiểm tra website ${lang}]`;
       const t = TEXT[lang];
+      await page.setExtraHTTPHeaders({ "x-forwarded-for": `198.51.100.${ipBase + langIndex + 1}` });
       await page.goto(baseUrl + SEO[lang], { waitUntil: "networkidle" });
       const run = page.locator("form.d3-tool-run:visible");
       const result = page.locator(".d3-tool-result:visible");
       const go = async (url) => {
-        await run.locator('input[name="url"]').fill(url);
+        await run.locator('input[name="url"]').fill(url.replace(".example.test", `.r${runId}.example.test`));
         await run.locator('button[type="submit"]').click();
       };
 
@@ -205,24 +211,41 @@ export async function runToolsQa({ browser, baseUrl, check, seoLive, planLive = 
 
       await go("mau.example.test/san-pham");
       await result.waitFor();
-      const score = await result.locator(".d3-tool-score strong").allTextContents();
-      const top = await result.locator(".d3-tool-block .d3-tool-finding").count();
-      const rest = await result.locator("details .d3-tool-finding").count();
-      check(`${tag} trang có lỗi: điểm 87 (tính tay), ba việc nên làm trước, hai phát hiện còn lại nằm trong mục gập`, score.join(",") === "87" && top === 3 && rest === 2, JSON.stringify({ score, top, rest }));
+      const score = await result.locator(".d3-seo-ring-label strong").allTextContents();
+      const top = await result.locator(".d3-tool-finding").count();
+      const failing = await result.locator('.d3-seo-check[data-status="fail"]').count();
+      const groups = await result.locator("[data-seo-group]").count();
+      check(`${tag} trang có lỗi: điểm 94 do công cụ chấm (tính tay), bảy nhóm, ba việc nên làm trước, sáu dòng chưa đạt trong bảng chi tiết`, score.join(",") === "94" && groups === 7 && top === 3 && failing === 6, JSON.stringify({ score, groups, top, failing }));
+      const speed = result.locator("[data-seo-speed]");
+      check(`${tag} tốc độ: hai cột di động / máy tính, có điểm hiệu năng và LCP`, (await speed.locator(".d3-seo-speed-col").count()) === 2 && (await speed.locator(".d3-seo-perf strong").allTextContents()).join(",") === "62,91");
+      await result.locator('.d3-seo-check[data-status="fail"] summary').first().click();
+      check(`${tag} dòng chưa đạt mở ra có vì sao và cách xử lý`, (await result.locator('.d3-seo-check[data-status="fail"] details[open] .d3-tool-finding-body').count()) === 1);
+      const deepItems = await result.locator("[data-seo-deep-item]").count();
+      const deepText = (await result.locator("[data-seo-deep]").innerText()).replaceAll("GA4", ""); // tên sản phẩm của Google, không phải số liệu
+      check(`${tag} phân tích chuyên sâu: bốn mục khoá, không có con số`, deepItems === 4 && !/\d/.test(deepText), deepText.match(/.{0,30}\d.{0,30}/)?.[0] ?? "");
+      await result.locator('[data-seo-deep-action="authority"]').click();
+      const deepForm = result.locator("[data-seo-deep] form.d3-tool-book");
+      await deepForm.waitFor();
+      check(`${tag} chọn một mục chuyên sâu: form yêu cầu lịch mở ngay dưới, tiêu đề nêu mục đã chọn`, (await deepForm.count()) === 1 && (await deepForm.innerText()).length > 0);
       check(`${tag} trang kết quả không tràn ngang`, (await overflow(page)) <= 0);
 
       if (lang === "vi") {
         await go("sach.example.test");
-        await result.locator(".d3-tool-score strong", { hasText: "100" }).waitFor();
-        check(`${tag} trang đạt hết: 100 điểm, nói là đạt, không gợi lỗi`, (await result.locator(".d3-tool-finding").count()) === 0 && (await result.innerText()).includes(t.clean));
+        await result.locator(".d3-seo-ring-label strong", { hasText: "100" }).waitFor();
+        check(`${tag} trang đạt hết: 100 điểm, nói là đạt, không gợi lỗi, mọi dòng chi tiết là đạt`, (await result.locator(".d3-tool-finding").count()) === 0 && (await result.innerText()).includes(t.clean) && (await result.locator('.d3-seo-check:not([data-status="pass"])').count()) === 0);
+
+        await go("v1.example.test/san-pham");
+        await result.locator(".d3-seo-ring-label strong", { hasText: "94" }).waitFor();
+        // Tính tay: lập chỉ mục 92, on-page 81,8 (bản 1 không có tỷ lệ mức độ), ba nhóm còn lại 100; Uy tín và Đo lường chưa có phép kiểm → độ phủ 80%
+        check(`${tag} công cụ còn trả theo bản 1: website tự chấm bằng cùng công thức (94, độ phủ 80%), không có khối tốc độ`, (await result.locator("[data-seo-speed]").count()) === 0 && (await result.locator('.d3-seo-check[data-status="fail"]').count()) === 5);
 
         await go("khong-doc.example.test");
         await result.getByText(t.unreadable).waitFor();
-        check(`${tag} trang không đọc được: nêu nguyên nhân, không chấm điểm`, (await result.locator(".d3-tool-score").count()) === 0);
+        check(`${tag} trang không đọc được: nêu nguyên nhân, không chấm điểm`, (await result.locator(".d3-seo-ring").count()) === 0);
 
         await go("js.example.test");
         await result.getByText(t.partial).waitFor();
-        check(`${tag} trang dựng bằng JavaScript: báo kết quả một phần, liệt kê phép kiểm chưa đo`, (await result.locator("details").count()) >= 2);
+        check(`${tag} trang dựng bằng JavaScript: báo kết quả một phần, đánh dấu các phép kiểm chưa đo`, (await result.locator('.d3-seo-check[data-status="unmeasured"]').count()) >= 10 && (await result.locator(".d3-tool-finding").count()) === 0);
 
         await go("loi.example.test");
         await run.locator('[role="alert"]').waitFor();

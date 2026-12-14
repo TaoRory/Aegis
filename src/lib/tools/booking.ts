@@ -9,7 +9,7 @@ import { fill } from "@/lib/fill";
 import type { Lead, LeadSource } from "@/lib/leads/schema";
 
 import { missingPlanFields, normalizePlanInput, type PlanInput } from "./marketing-plan";
-import { isSeoCheckId, SEO_VERSION, type SeoCheckId } from "./seo/score";
+import { isSeoCheckId, isSeoDeepId, SEO_DEEP_IDS, SEO_VERSION, type SeoCheckId, type SeoDeepId } from "./seo/score";
 import { COST_SCOPE_IDS, type CostScope } from "./team-cost";
 import { estimateHours, scoreTech, taskHours, TECH_MAX_TASKS, TECH_QUESTION_IDS, TECH_VERSION, type TechAnswer, type TechAnswers, type TechTask } from "./technology";
 
@@ -26,7 +26,8 @@ import { estimateHours, scoreTech, taskHours, TECH_MAX_TASKS, TECH_QUESTION_IDS,
  */
 export const bookingLimits = { slot: 200, need: 1500, industry: 100, taskName: 80, url: 2000 } as const;
 
-export type BookingSeo = { url: string; score: number | null; coverage: number | null; findings: SeoCheckId[] };
+/** `focus`: phân tích chuyên sâu khách chọn từ khối mời ở trang kết quả (nếu có) */
+export type BookingSeo = { url: string; score: number | null; coverage: number | null; findings: SeoCheckId[]; focus: SeoDeepId[] };
 
 export type BookingTech = {
   industry: string;
@@ -125,6 +126,7 @@ export function normalizeBooking(raw: Record<string, unknown>): BookingInput {
             score: num(seo.score, 0, 100, null),
             coverage: num(seo.coverage, 0, 1, null),
             findings: (Array.isArray(seo.findings) ? seo.findings : []).filter((id): id is SeoCheckId => typeof id === "string" && isSeoCheckId(id)).slice(0, 8),
+            focus: SEO_DEEP_IDS.filter((id) => Array.isArray(seo.focus) && seo.focus.some((item) => isSeoDeepId(item) && item === id)),
           }
         : null,
     tech:
@@ -161,6 +163,7 @@ function seoDetails(seo: BookingSeo): [string, string][] {
     ["Trang đã kiểm tra", seo.url || "(không rõ)"],
     ["Điểm", seo.score === null ? "Không chấm điểm" : `${Math.round(seo.score)}/100${seo.coverage === null ? "" : ` · độ phủ ${percent(seo.coverage)}`}`],
     ["Phát hiện chính", names.join(" · ") || "(không có)"],
+    ...(seo.focus.length ? ([["Muốn phân tích thêm", seo.focus.map((id) => seoCopy.vi.deep.items[id].title).join(" · ")]] as [string, string][]) : []),
     ["Nguồn số liệu", `Theo kết quả đã hiển thị cho khách (${SEO_VERSION}); máy chủ không lưu kết quả kiểm tra`],
   ];
 }

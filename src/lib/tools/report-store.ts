@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
+import { siteConfig } from "@/config/site";
 import type { ToolId } from "@/content/main/tools/hub";
 
 import { isReportId, readStoredReport, REPORT_TTL_SECONDS, type StoredReport } from "./report";
@@ -14,10 +15,11 @@ import { isReportId, readStoredReport, REPORT_TTL_SECONDS, type StoredReport } f
  *   UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN   kho lưu
  *   RESEND_API_KEY, CONTACT_FROM_EMAIL                 gửi email; địa chỉ gửi phải thuộc tên miền đã xác minh trên Resend
  *                                                      (địa chỉ thử của Resend chỉ gửi được tới chính chủ tài khoản)
+ *   NEXT_PUBLIC_SITE_URL (hoặc địa chỉ production Vercel tự đặt)   để dựng liên kết trong email
  * Thiếu một biến: nút "Gửi báo cáo qua email" ẩn, khách vẫn in hoặc lưu PDF được.
  */
 export function isReportConfigured() {
-  return Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN && process.env.RESEND_API_KEY && process.env.CONTACT_FROM_EMAIL);
+  return Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN && process.env.RESEND_API_KEY && process.env.CONTACT_FROM_EMAIL && siteConfig.url);
 }
 
 const TIMEOUT_MS = 5_000;

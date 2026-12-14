@@ -10,7 +10,7 @@
 // RESEND_API_KEY + CONTACT_FROM_EMAIL. Thử trên máy với kho giả lập:
 //   node scripts/mock-upstash.mjs 3313
 //   UPSTASH_REDIS_REST_URL=http://localhost:3313 UPSTASH_REDIS_REST_TOKEN=khoa-kho-tren-may AI_GATEWAY_API_KEY=khoa-thu
-//   RESEND_API_KEY=khoa-thu CONTACT_FROM_EMAIL="Aegis <thu@example.com>" pnpm build   (rồi pnpm start với cùng các biến)
+//   RESEND_API_KEY=khoa-thu CONTACT_FROM_EMAIL="Aegis <thu@example.com>" NEXT_PUBLIC_SITE_URL=http://localhost:3311 pnpm build   (rồi pnpm start với cùng các biến)
 // Thêm QA_STORE_URL + QA_STORE_TOKEN (địa chỉ và khoá của kho giả lập) khi chạy bài QA để bài tự đặt báo cáo mẫu vào kho
 // và mở trang báo cáo thật. Không bao giờ trỏ hai biến này vào kho thật.
 import { devices } from "playwright";
@@ -374,7 +374,7 @@ export async function runMoreToolsQa({ browser, baseUrl, check, planLive, seoSam
 
       if (seoSample) {
         const seo = await open("vi", await seed({ tool: "seo", summary: seoSample.summary }), "seo");
-        check("[báo cáo] kiểm tra website: bản tóm tắt có chữ ký của máy chủ, trang báo cáo dựng lại điểm 87 và năm phát hiện", typeof seoSample.sig === "string" && (await seo.locator(".d3-tool-score strong").allTextContents()).join(",") === "87" && (await seo.locator(".d3-tool-finding").count()) === 5);
+        check("[báo cáo] kiểm tra website: bản tóm tắt có chữ ký của máy chủ, trang báo cáo dựng lại điểm 94, sáu dòng chưa đạt và khối tốc độ; mục chuyên sâu dẫn tới trang liên hệ", typeof seoSample.sig === "string" && (await seo.locator(".d3-seo-ring-label strong").allTextContents()).join(",") === "94" && (await seo.locator('.d3-seo-check[data-status="fail"]').count()) === 6 && (await seo.locator("[data-seo-speed]").count()) === 1 && (await seo.locator("[data-seo-deep] a.d2-btn").count()) === 4);
       }
 
       const phone = await browser.newContext({ ...devices["iPhone 13"] });

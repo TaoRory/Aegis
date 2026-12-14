@@ -17,6 +17,8 @@ import { normalizeTargetUrl } from "@/lib/tools/seo/url";
  * - Giới hạn tần suất theo IP và theo tên miền đích, để không ai dùng cổng này dội yêu cầu vào website của người khác.
  */
 const MAX_BODY_BYTES = 4_000;
+/** Công cụ SEO cần tới khoảng một phút khi đo tốc độ (client chờ 60 giây) */
+export const maxDuration = 90;
 
 const STATUS: Record<ToolCheckCode, number> = {
   BAD_REQUEST: 400,

@@ -1,11 +1,13 @@
-import type { SeoCheckId, SeoGroupId, SeoLevel } from "@/lib/tools/seo/score";
+import type { SeoBand, SeoCheckId, SeoDeepId, SeoGroupId, SeoLevel } from "@/lib/tools/seo/score";
 
 import type { SiteLang } from "../routes";
 
 /**
  * Chữ của công cụ "Kiểm tra website" (kiểm tra SEO một trang, đề xuất phễu 2026-12-12, mục B2 và B3).
- * ⚑ NHÁP: do Claude soạn, chờ chủ dự án chỉnh. Mỗi phép kiểm có tên, lý do và cách xử lý; khoá theo mã của hợp đồng public-check-v1.
- * Cách chấm nằm ở src/lib/tools/seo/score.ts. Không hứa thứ hạng, không suy kết quả một trang ra cả website.
+ * ⚑ NHÁP: do Claude soạn, chờ chủ dự án chỉnh. Mỗi phép kiểm có tên, lý do và cách xử lý; khoá theo mã của hợp đồng public-check-v2.
+ * Cách chấm nằm ở src/lib/tools/seo/score.ts (cùng công thức với công cụ SEO của Aegis). Không hứa thứ hạng, không suy kết quả một trang ra cả website.
+ * Ngưỡng tốc độ (LCP, INP, CLS, điểm Lighthouse) là ngưỡng Google công bố. Khối "phân tích chuyên sâu" chỉ kể những gì công cụ SEO của Aegis
+ * thật sự đo (registry của công cụ), không có số liệu, không nói giá.
  */
 export type SeoCheckCopy = { name: string; why: string; fix: string };
 
@@ -41,7 +43,36 @@ export type SeoCopy = {
     links: string;
     unmeasuredTitle: string;
     scope: string;
+    overviewTitle: string;
+    bands: Record<SeoBand, string>;
+    /** {e} lỗi, {w} nên sửa, {n} lưu ý */
+    counts: string;
+    groupLocked: string;
+    /** Ghi chú nguồn điểm: do công cụ tính, hoặc website tính lại cùng công thức */
+    scoredBy: { tool: string; local: string };
+    checklistTitle: string;
+    checklistLead: string;
+    status: { pass: string; fail: string; unmeasured: string };
+    speed: {
+      title: string;
+      lead: string;
+      mobile: string;
+      desktop: string;
+      perf: string;
+      lcp: string;
+      inp: string;
+      cls: string;
+      rating: { good: string; needs: string; poor: string };
+      field: string;
+      lab: string;
+      none: string;
+      /** {s} = số giây */
+      seconds: string;
+      /** {ms} = số mili giây */
+      ms: string;
+    };
   };
+  deep: { title: string; lead: string; cta: string; covers: string; items: Record<SeoDeepId, { title: string; body: string; covers: string[] }>; bookingTitle: string };
   levels: Record<SeoLevel, string>;
   groups: Record<SeoGroupId, string>;
   evidence: Record<string, string>;
@@ -57,7 +88,7 @@ export const seoCopy: Record<SiteLang, SeoCopy> = {
       hint: "Chỉ nhận trang công khai. Aegis mở trang này một lần từ máy chủ của mình để đọc, không đăng nhập và không thay đổi gì trên website.",
       submit: "Kiểm tra website",
       checking: "Đang kiểm tra…",
-      checkingNote: "Thường mất dưới một phút.",
+      checkingNote: "Có thể mất tới một phút, vì công cụ đo cả tốc độ tải trang.",
     },
     errors: {
       INVALID_URL: "Địa chỉ chưa đúng. Vui lòng nhập địa chỉ một trang công khai, ví dụ tencongty.vn.",
@@ -105,9 +136,62 @@ export const seoCopy: Record<SiteLang, SeoCopy> = {
       links: "Đã thử {s} trên {t} liên kết nội bộ của trang.",
       unmeasuredTitle: "Chưa đo được ở lần này",
       scope: "Kết quả áp dụng cho một trang ở thời điểm kiểm tra. Điểm này không đại diện cho toàn bộ website và không dự đoán thứ hạng trên Google.",
+      overviewTitle: "Tổng quan",
+      bands: { good: "Tốt", warn: "Cần cải thiện", bad: "Yếu" },
+      counts: "{e} lỗi · {w} nên sửa · {n} lưu ý",
+      groupLocked: "Cần quét cả website",
+      scoredBy: { tool: "Điểm do công cụ SEO của Aegis chấm, cùng công thức với bản quét đầy đủ.", local: "Điểm tính theo cùng công thức với công cụ SEO của Aegis." },
+      checklistTitle: "Chi tiết từng hạng mục",
+      checklistLead: "Mọi phép kiểm đã chạy trên trang này, theo nhóm. Mở từng mục chưa đạt để xem lý do và cách xử lý.",
+      status: { pass: "Đạt", fail: "Chưa đạt", unmeasured: "Chưa đo" },
+      speed: {
+        title: "Tốc độ tải trang",
+        lead: "Đo bằng Google PageSpeed Insights. Điểm tổng chỉ tính số đo trên điện thoại.",
+        mobile: "Điện thoại",
+        desktop: "Máy tính",
+        perf: "Điểm hiệu suất",
+        lcp: "Nội dung chính hiện ra (LCP)",
+        inp: "Phản hồi khi bấm (INP)",
+        cls: "Độ ổn định bố cục (CLS)",
+        rating: { good: "Tốt", needs: "Cần cải thiện", poor: "Kém" },
+        field: "Số đo từ người dùng thật của Chrome",
+        lab: "Số đo trong môi trường thử",
+        none: "Chưa có số đo",
+        seconds: "{s} giây",
+        ms: "{ms} mili giây",
+      },
     },
-    levels: { blocker: "Cản trở việc được tìm thấy", error: "Lỗi", warning: "Nên sửa", note: "Lưu ý" },
-    groups: { find: "Được tìm và lập chỉ mục", content: "Nội dung trên trang", links: "Liên kết và cấu trúc", tech: "Trải nghiệm kỹ thuật" },
+    deep: {
+      title: "Phân tích chuyên sâu",
+      lead: "Bản miễn phí đọc một trang. Các phần dưới đây cần quét cả website hoặc cần quyền vào dữ liệu của doanh nghiệp, nên Aegis làm trong buổi tư vấn.",
+      cta: "Nhận phân tích này",
+      covers: "Gồm",
+      items: {
+        site: {
+          title: "Quét toàn bộ website",
+          body: "Những lỗi chỉ thấy khi so nhiều trang với nhau.",
+          covers: ["Tiêu đề, mô tả và nội dung trùng nhau giữa các trang", "Trang không có liên kết nào trỏ tới, trang nằm quá sâu", "Liên kết hỏng trên mọi trang, kể cả liên kết ra ngoài", "Trang trong sitemap bị chặn, bị lỗi hoặc gắn noindex"],
+        },
+        authority: {
+          title: "Uy tín và backlink",
+          body: "Website được các website khác nhắc tới và trỏ về ra sao.",
+          covers: ["Số tên miền trỏ về website", "Liên kết đã đặt bị gỡ hoặc bị đổi sang nofollow", "Thông tin tác giả trên các bài viết"],
+        },
+        keywords: {
+          title: "Từ khoá và trang đích",
+          body: "Khách hàng tìm gì, và website đã có trang trả lời chưa.",
+          covers: ["Nhóm từ khoá theo ngành và theo sản phẩm", "Cụm từ khoá chưa có trang đích phù hợp"],
+        },
+        measurement: {
+          title: "Search Console và GA4",
+          body: "Dữ liệu thật từ Google về website, cần doanh nghiệp cấp quyền xem.",
+          covers: ["Trang quan trọng đã được Google lập chỉ mục chưa", "GA4 đã ghi nhận sự kiện chuyển đổi chưa", "Mã đo lường có trên mọi trang không"],
+        },
+      },
+      bookingTitle: "Đặt lịch phân tích: {t}",
+    },
+    levels: { blocker: "Lỗi chặn", error: "Lỗi", warning: "Nên sửa", note: "Lưu ý" },
+    groups: { crawl: "Thu thập và lập chỉ mục", onpage: "On-page", performance: "Hiệu suất và trải nghiệm", content: "Nội dung", structure: "Cấu trúc và liên kết nội bộ", authority: "Uy tín", measurement: "Đo lường và chuyển đổi" },
     evidence: {
       status: "Mã trạng thái",
       error: "Lỗi",
@@ -139,11 +223,25 @@ export const seoCopy: Record<SiteLang, SeoCopy> = {
       tried: "Đã thử",
       blocked: "Bị chặn",
       agent: "Trình thu thập",
+      lcp_ms: "LCP (mili giây)",
+      cls: "CLS",
+      inp_ms: "INP (mili giây)",
+      score: "Điểm hiệu suất",
+      other_tools: "Công cụ đo khác tìm thấy",
+      months: "Số tháng chưa cập nhật",
+      date: "Ngày",
+      about: "Chưa thấy liên kết tới trang Giới thiệu",
+      contact: "Chưa thấy liên kết tới trang Liên hệ",
+      reason: "Lý do",
     },
     criteria: [
-      "Bốn nhóm, tổng 100: được tìm và lập chỉ mục 35, nội dung trên trang 25, liên kết và cấu trúc 20, trải nghiệm kỹ thuật 20.",
-      "Điểm mỗi nhóm = số phép kiểm đạt chia cho số phép kiểm đã đo. Phép kiểm mức “Lưu ý” được hiển thị nhưng không tính điểm.",
-      "Điểm tổng chỉ hiển thị khi đo được từ 70% trọng số. Trang không đọc được thì không chấm điểm.",
+      "Điểm do công cụ SEO của Aegis chấm, cùng công thức với bản quét đầy đủ, trên các phép kiểm chạy được với một trang.",
+      "Bảy nhóm, tổng trọng số 100: thu thập và lập chỉ mục 20, on-page 20, hiệu suất 15, nội dung 15, cấu trúc 10, uy tín 10, đo lường 10.",
+      "Mỗi phép kiểm có một mức: lỗi tính hệ số 3, nên sửa hệ số 2, lưu ý chỉ hiển thị và không trừ điểm. Điểm nhóm = 100 × (1 − phần hệ số dính lỗi trên tổng hệ số đã đo).",
+      "Lỗi chặn (trang bị robots.txt chặn, trang chủ gắn noindex, website không dùng HTTPS): điểm nhóm đó tối đa 40, điểm tổng tối đa 60.",
+      "Nhóm chưa đo được thì không tính. Điểm tổng chỉ hiển thị khi đo được từ 70% trọng số. Trang không đọc được thì không chấm điểm.",
+      "Khoảng đọc điểm: từ 85 là tốt, từ 65 đến dưới 85 là cần cải thiện, dưới 65 là yếu.",
+      "Tốc độ đo bằng Google PageSpeed Insights. Ngưỡng theo Google: LCP tốt khi không quá 2,5 giây, INP không quá 200 mili giây, CLS không quá 0,1.",
       "Công cụ đọc mã HTML do máy chủ trả về, không chạy JavaScript. Công cụ thử một số liên kết nội bộ của trang, không dò toàn bộ website.",
     ],
     checks: {
@@ -188,6 +286,16 @@ export const seoCopy: Record<SiteLang, SeoCopy> = {
       mixed_content: { name: "Trang HTTPS tải tài nguyên qua HTTP", why: "Trình duyệt chặn hoặc cảnh báo các tài nguyên không bảo mật.", fix: "Đổi địa chỉ ảnh, script và stylesheet sang HTTPS." },
       slow_response: { name: "Máy chủ phản hồi chậm", why: "Máy chủ phản hồi chậm làm cả trang tải chậm.", fix: "Kiểm tra hosting, bộ nhớ đệm và các truy vấn cơ sở dữ liệu." },
       page_heavy: { name: "Mã HTML của trang nặng", why: "Tệp HTML lớn tải chậm trên mạng di động.", fix: "Giảm mã nhúng trực tiếp trong HTML và chia nhỏ nội dung dài." },
+      home_noindex: { name: "Trang chủ yêu cầu không lập chỉ mục", why: "Trang chủ gắn noindex thì không xuất hiện trên kết quả tìm kiếm.", fix: "Gỡ noindex khỏi thẻ meta robots hoặc header X-Robots-Tag của trang chủ." },
+      cwv_lcp: { name: "Nội dung chính hiện ra chậm (LCP)", why: "LCP đo thời gian phần nội dung lớn nhất của trang hiện ra. Google xem trên 2,5 giây là chưa tốt.", fix: "Nén và thu nhỏ ảnh đầu trang, tải trước ảnh chính và phông chữ, bớt JavaScript chặn hiển thị." },
+      cwv_cls: { name: "Bố cục nhảy khi tải (CLS)", why: "Các khối dịch chuyển trong lúc tải làm khách bấm nhầm. Google xem CLS trên 0,1 là chưa tốt.", fix: "Đặt sẵn kích thước cho ảnh, video và khung nhúng; không chèn nội dung lên trên phần đã hiện." },
+      cwv_inp: { name: "Phản hồi chậm khi bấm (INP)", why: "INP đo độ trễ từ lúc khách bấm tới lúc trang phản hồi. Google xem trên 200 mili giây là chưa tốt.", fix: "Giảm và chia nhỏ JavaScript chạy trên trang, nhất là mã của bên thứ ba." },
+      perf_score_low: { name: "Điểm hiệu suất trên điện thoại dưới 50", why: "Điểm Lighthouse dưới 50 nghĩa là trang tải chậm trên điện thoại.", fix: "Làm theo các gợi ý trong báo cáo PageSpeed Insights về ảnh, JavaScript, phông chữ và bộ nhớ đệm." },
+      stale_content: { name: "Bài viết lâu chưa cập nhật", why: "Bài viết hơn 18 tháng chưa sửa dễ chứa thông tin đã cũ.", fix: "Rà lại nội dung, cập nhật thông tin và ngày sửa đổi." },
+      author_missing: { name: "Bài viết chưa ghi tác giả", why: "Thông tin tác giả giúp người đọc và công cụ tìm kiếm đánh giá độ tin cậy của bài.", fix: "Ghi tên tác giả kèm vài dòng giới thiệu." },
+      about_contact_missing: { name: "Chưa thấy liên kết tới trang Giới thiệu hoặc Liên hệ", why: "Khách và công cụ tìm kiếm dựa vào hai trang này để biết ai đứng sau website.", fix: "Đặt liên kết tới trang Giới thiệu và trang Liên hệ ở menu hoặc chân trang." },
+      analytics_missing: { name: "Trang chưa gắn mã đo lường GA4 hoặc GTM", why: "Không có mã đo lường thì doanh nghiệp không biết khách đến từ đâu và làm gì trên trang.", fix: "Gắn Google Analytics 4 hoặc Google Tag Manager lên mọi trang." },
+      service_no_cta: { name: "Trang chưa có form hoặc nút liên hệ", why: "Khách quan tâm nhưng không thấy cách liên hệ ngay trên trang thì dễ rời đi.", fix: "Thêm form ngắn hoặc nút gọi, nhắn tin, đặt lịch ở chỗ dễ thấy." },
     },
   },
   en: {
@@ -197,7 +305,7 @@ export const seoCopy: Record<SiteLang, SeoCopy> = {
       hint: "Public pages only. Aegis opens the page once from its own server to read it. It does not sign in and changes nothing on your website.",
       submit: "Check my website",
       checking: "Checking…",
-      checkingNote: "This usually takes under a minute.",
+      checkingNote: "This can take up to a minute, because the tool also measures page speed.",
     },
     errors: {
       INVALID_URL: "That address does not look right. Enter the address of a public page, for example yourcompany.com.",
@@ -245,9 +353,62 @@ export const seoCopy: Record<SiteLang, SeoCopy> = {
       links: "{s} of {t} internal links on the page were tested.",
       unmeasuredTitle: "Not measured this time",
       scope: "The result applies to one page at the time of the check. The score does not describe your whole website and does not predict Google rankings.",
+      overviewTitle: "Overview",
+      bands: { good: "Good", warn: "Needs work", bad: "Weak" },
+      counts: "{e} errors · {w} to fix · {n} notes",
+      groupLocked: "Needs a full-site crawl",
+      scoredBy: { tool: "Scored by the Aegis SEO tool, with the same formula as its full audit.", local: "Scored with the same formula as the Aegis SEO tool." },
+      checklistTitle: "Every check in detail",
+      checklistLead: "Every check run on this page, by area. Open any item that did not pass to see why and how to fix it.",
+      status: { pass: "Passed", fail: "Not passed", unmeasured: "Not measured" },
+      speed: {
+        title: "Page speed",
+        lead: "Measured with Google PageSpeed Insights. The overall score uses the mobile measurement only.",
+        mobile: "Mobile",
+        desktop: "Desktop",
+        perf: "Performance score",
+        lcp: "Main content shown (LCP)",
+        inp: "Response to taps (INP)",
+        cls: "Layout stability (CLS)",
+        rating: { good: "Good", needs: "Needs work", poor: "Poor" },
+        field: "Measured from real Chrome users",
+        lab: "Measured in a test environment",
+        none: "No measurement",
+        seconds: "{s} s",
+        ms: "{ms} ms",
+      },
     },
-    levels: { blocker: "Blocks being found", error: "Error", warning: "Should fix", note: "Note" },
-    groups: { find: "Found and indexed", content: "On-page content", links: "Links and structure", tech: "Technical experience" },
+    deep: {
+      title: "In-depth analysis",
+      lead: "The free check reads one page. The parts below need a crawl of the whole website or access to your own data, so Aegis covers them in a consultation.",
+      cta: "Get this analysis",
+      covers: "Covers",
+      items: {
+        site: {
+          title: "Full website crawl",
+          body: "Issues that only show when pages are compared with each other.",
+          covers: ["Titles, descriptions and content duplicated across pages", "Pages with no links pointing to them, pages buried too deep", "Broken links on every page, outbound links included", "Sitemap pages that are blocked, broken or set to noindex"],
+        },
+        authority: {
+          title: "Authority and backlinks",
+          body: "How other websites mention and link to yours.",
+          covers: ["Number of domains linking to your website", "Placed links that were removed or switched to nofollow", "Author information on articles"],
+        },
+        keywords: {
+          title: "Keywords and landing pages",
+          body: "What customers search for, and whether your website already answers it.",
+          covers: ["Keyword groups by industry and by product", "Keyword clusters with no matching landing page"],
+        },
+        measurement: {
+          title: "Search Console and GA4",
+          body: "Real Google data about your website, with view access you grant.",
+          covers: ["Whether key pages are indexed by Google", "Whether GA4 records conversion events", "Whether the tracking code is on every page"],
+        },
+      },
+      bookingTitle: "Book this analysis: {t}",
+    },
+    levels: { blocker: "Blocking issue", error: "Error", warning: "Should fix", note: "Note" },
+    groups: { crawl: "Crawling and indexing", onpage: "On-page", performance: "Performance and experience", content: "Content", structure: "Structure and internal links", authority: "Authority", measurement: "Measurement and conversion" },
     evidence: {
       status: "Status code",
       error: "Error",
@@ -279,11 +440,25 @@ export const seoCopy: Record<SiteLang, SeoCopy> = {
       tried: "Tried",
       blocked: "Blocked",
       agent: "Crawler",
+      lcp_ms: "LCP (ms)",
+      cls: "CLS",
+      inp_ms: "INP (ms)",
+      score: "Performance score",
+      other_tools: "Other tracking tools found",
+      months: "Months since last update",
+      date: "Date",
+      about: "No link to an About page found",
+      contact: "No link to a Contact page found",
+      reason: "Reason",
     },
     criteria: [
-      "Four areas, 100 in total: found and indexed 35, on-page content 25, links and structure 20, technical experience 20.",
-      "Each area's score = checks passed divided by checks measured. Checks at “Note” level are shown but not scored.",
-      "The overall score is shown only when at least 70% of the weight was measured. A page that cannot be read gets no score.",
+      "Scored by the Aegis SEO tool, with the same formula as its full audit, on the checks that can run on a single page.",
+      "Seven areas, 100 in total: crawling and indexing 20, on-page 20, performance 15, content 15, structure 10, authority 10, measurement 10.",
+      "Each check has a level: errors weigh 3, items to fix weigh 2, notes are shown but not scored. Area score = 100 × (1 − weighted share of checks with issues).",
+      "Blocking issues (page blocked by robots.txt, homepage set to noindex, website without HTTPS) cap that area at 40 and the overall score at 60.",
+      "Areas that could not be measured are left out. The overall score is shown only when at least 70% of the weight was measured. A page that cannot be read gets no score.",
+      "Reading the score: 85 and above is good, 65 to under 85 needs work, under 65 is weak.",
+      "Speed is measured with Google PageSpeed Insights. Google's thresholds: LCP is good at 2.5 seconds or less, INP at 200 ms or less, CLS at 0.1 or less.",
       "The tool reads the HTML returned by the server and does not run JavaScript. It tests a sample of the page's internal links and does not crawl the whole website.",
     ],
     checks: {
@@ -328,6 +503,16 @@ export const seoCopy: Record<SiteLang, SeoCopy> = {
       mixed_content: { name: "HTTPS page loads resources over HTTP", why: "Browsers block or warn about insecure resources.", fix: "Change image, script and stylesheet addresses to HTTPS." },
       slow_response: { name: "The server responds slowly", why: "A slow server response slows the whole page.", fix: "Review hosting, caching and database queries." },
       page_heavy: { name: "The page's HTML is heavy", why: "Large HTML files load slowly on mobile networks.", fix: "Reduce code inlined in the HTML and split long content." },
+      home_noindex: { name: "The homepage asks not to be indexed", why: "A homepage set to noindex does not appear in search results.", fix: "Remove noindex from the homepage's meta robots tag or X-Robots-Tag header." },
+      cwv_lcp: { name: "Main content shows slowly (LCP)", why: "LCP measures when the largest content on the page appears. Google treats over 2.5 seconds as not good.", fix: "Compress and resize the top image, preload the main image and fonts, and cut render-blocking JavaScript." },
+      cwv_cls: { name: "Layout shifts while loading (CLS)", why: "Blocks that move while the page loads make customers tap the wrong thing. Google treats CLS over 0.1 as not good.", fix: "Reserve space for images, videos and embeds, and do not insert content above what is already shown." },
+      cwv_inp: { name: "Slow response to taps (INP)", why: "INP measures the delay between a tap and the page responding. Google treats over 200 ms as not good.", fix: "Reduce and split the JavaScript running on the page, third-party code in particular." },
+      perf_score_low: { name: "Mobile performance score below 50", why: "A Lighthouse score below 50 means the page loads slowly on phones.", fix: "Follow the PageSpeed Insights suggestions on images, JavaScript, fonts and caching." },
+      stale_content: { name: "Article not updated for a long time", why: "Articles untouched for more than 18 months often carry outdated information.", fix: "Review the content, update the facts and the modified date." },
+      author_missing: { name: "Article has no author", why: "Author information helps readers and search engines judge how far to trust an article.", fix: "Name the author with a short bio." },
+      about_contact_missing: { name: "No link to an About or Contact page", why: "Customers and search engines rely on these pages to see who runs the website.", fix: "Link to your About and Contact pages from the menu or footer." },
+      analytics_missing: { name: "No GA4 or GTM tracking code", why: "Without tracking you cannot see where visitors come from or what they do.", fix: "Install Google Analytics 4 or Google Tag Manager on every page." },
+      service_no_cta: { name: "No form or contact button on the page", why: "Interested visitors who see no way to get in touch tend to leave.", fix: "Add a short form or a call, message or booking button where it is easy to see." },
     },
   },
 };
