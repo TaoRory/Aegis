@@ -7,6 +7,13 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
+/**
+ * Bản xem trước aegisgrp.co/xem-truoc: một dự án Vercel riêng dựng với NEXT_PUBLIC_BASE_PATH=/xem-truoc (mọi trang mang noindex).
+ * Website chính chuyển nguyên đường dẫn đó sang dự án ấy; đổi PREVIEW_ORIGIN nếu dự án đổi tên, gỡ hai luật khi không cần xem trước nữa.
+ */
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+const PREVIEW_ORIGIN = "https://aegis-xem-truoc.vercel.app";
+
 /** Địa chỉ cũ của website chính → trang của bản 2.0. `[nguồn, đích]`, mọi luật là 308. */
 function mainRedirects() {
   const table: [string, string][] = [
@@ -74,11 +81,13 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  ...(BASE_PATH && { basePath: BASE_PATH }),
   images: {
     formats: ["image/avif", "image/webp"],
   },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    const noindex = BASE_PATH ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] : [];
+    return [{ source: "/(.*)", headers: [...securityHeaders, ...noindex] }];
   },
   // Factory song ngữ, hai bản: tiếng Việt ở /factory/... và /web/factory/... (rewrite nội bộ sang /vi/...), tiếng Anh ở /en/...
   async rewrites() {
@@ -87,6 +96,12 @@ const nextConfig: NextConfig = {
       { source: "/factory/:path*", destination: "/vi/factory/:path*" },
       { source: "/web/factory", destination: "/vi/web/factory" },
       { source: "/web/factory/:path*", destination: "/vi/web/factory/:path*" },
+      ...(BASE_PATH
+        ? []
+        : [
+            { source: "/xem-truoc", destination: `${PREVIEW_ORIGIN}/xem-truoc` },
+            { source: "/xem-truoc/:path*", destination: `${PREVIEW_ORIGIN}/xem-truoc/:path*` },
+          ]),
     ];
   },
   async redirects() {
