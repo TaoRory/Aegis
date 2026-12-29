@@ -14,6 +14,9 @@ const securityHeaders = [
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const PREVIEW_ORIGIN = "https://aegis-xem-truoc.vercel.app";
 
+/** Bản xem trước thứ hai, website 3.0: aegisgrp.co/xemtruoc1, dự án Vercel riêng dựng với NEXT_PUBLIC_BASE_PATH=/xemtruoc1 */
+const PREVIEW_V3 = { path: "/xemtruoc1", origin: "https://aegis-xemtruoc1.vercel.app" };
+
 /** Địa chỉ cũ của website chính → trang của bản 2.0. `[nguồn, đích]`, mọi luật là 308. */
 function mainRedirects() {
   const table: [string, string][] = [
@@ -101,6 +104,8 @@ const nextConfig: NextConfig = {
         : [
             { source: "/xem-truoc", destination: `${PREVIEW_ORIGIN}/xem-truoc` },
             { source: "/xem-truoc/:path*", destination: `${PREVIEW_ORIGIN}/xem-truoc/:path*` },
+            { source: PREVIEW_V3.path, destination: `${PREVIEW_V3.origin}${PREVIEW_V3.path}` },
+            { source: `${PREVIEW_V3.path}/:path*`, destination: `${PREVIEW_V3.origin}${PREVIEW_V3.path}/:path*` },
           ]),
     ];
   },
